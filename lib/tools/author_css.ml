@@ -1,3 +1,7 @@
+let span name = Probe.span name Probe.Fields.unit
+let with_span span f = Probe.with_span span () f
+let routed_nested_span = span "tw.routed.nested_to_css"
+
 module Css = Cascade.Css
 module Index = Cascade.Source_index
 
@@ -160,6 +164,7 @@ let nested_utilities ~theme names =
   | [] -> ("", [])
   | styles ->
       let sheet =
+        with_span routed_nested_span @@ fun () ->
         Tw.to_css ~theme ~base:false ~forms:false ~layers:false styles
       in
       (* The class each utility carries in its own selector, spelled the way

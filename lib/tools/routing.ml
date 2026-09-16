@@ -1,3 +1,9 @@
+let span name = Probe.span name Probe.Fields.unit
+let with_span span f = Probe.with_span span () f
+let routed_blocks_span = span "tw.routed.blocks"
+let routed_expand_span = span "tw.routed.expand"
+let routed_parse_span = span "tw.routed.parse"
+
 module Css = Cascade.Css
 
 (* The escaped class with its declarations under the [@variant]s that wrap
@@ -355,6 +361,7 @@ let custom_routed_utilities ~theme ~defs ~udefs candidates =
   let derived = Hashtbl.create 8 in
   let own_order = Hashtbl.create 8 in
   let blocks =
+    with_span routed_blocks_span @@ fun () ->
     List.filter_map
       (fun cls ->
         Option.map
@@ -372,6 +379,10 @@ let custom_routed_utilities ~theme ~defs ~udefs candidates =
          the [--spacing()]/[theme()] shorthands. Each block is expanded and read
          on its own so one unparseable body cannot take the others down. *)
       let expand = Author_css.expand ~extra_defs ~udefs ~theme in
-      parse_routed_blocks ~own_order
-        ~hoisted:(expand (Buffer.contents hoisted))
-        (List.map (fun (cls, block) -> (cls, expand block)) blocks)
+      let hoisted, blocks =
+        with_span routed_expand_span (fun () ->
+            ( expand (Buffer.contents hoisted),
+              List.map (fun (cls, block) -> (cls, expand block)) blocks ))
+      in
+      with_span routed_parse_span (fun () ->
+          parse_routed_blocks ~own_order ~hoisted blocks)
