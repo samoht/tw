@@ -110,11 +110,9 @@ let video = Css.Selector.element "video"
 
 (* Pseudo-element helpers that apply pseudo AFTER the where clause *)
 let with_before selector =
-  Css.Selector.compound [ selector; Css.Selector.Before Css.Selector.Single ]
+  Css.Selector.compound [ selector; Css.Selector.Before ]
 
-let with_after selector =
-  Css.Selector.compound [ selector; Css.Selector.After Css.Selector.Single ]
-
+let with_after selector = Css.Selector.compound [ selector; Css.Selector.After ]
 let radius len = Css.Radius { horizontal = [ Css.Length len ]; vertical = None }
 let blockquote_code = blockquote ++ code
 let thead_th_code = thead ++ th ++ code

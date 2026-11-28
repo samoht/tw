@@ -186,8 +186,7 @@ let to_oklch_opt color shade =
             | Int i -> i
             | Num f -> Float.to_int (Float.round f)
             | Pct f -> Float.to_int (Float.round (f *. 2.55))
-            | Var _ -> 0
-            | None -> 0
+            | Var _ | Calc _ | None -> 0
           in
           Some
             (rgb_to_oklch

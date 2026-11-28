@@ -599,7 +599,8 @@ module Handler = struct
     | Pos, Bracket s -> (
         match read Rotate All s with
         | Some (`Angle a) -> style [ Css.rotate (Angle a) ]
-        | Some (`Axis (x, y, z, a)) -> style [ Css.rotate (Axis (x, y, z, a)) ]
+        | Some (`Axis (x, y, z, a)) ->
+            style [ Css.rotate (Axis (Num x, Num y, Num z, a)) ]
         | Some (`Raw v) -> opaque_style "rotate" v
         | _ -> style [])
     | _, (Step _ | Full | Pixel | Fraction _) -> style []

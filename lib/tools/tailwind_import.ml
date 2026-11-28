@@ -10,8 +10,7 @@ let split_top_level = Tw.Parse.split_top_level
    subpath is read as the package. *)
 type part = Whole | Theme_part | Preflight_part | Utilities_part
 
-let part_of_url url =
-  let u = Css.decode_import_url url in
+let part_of_url u =
   match Filename.remove_extension u with
   | "tailwindcss" -> Some Whole
   | "tailwindcss/theme" -> Some Theme_part
@@ -71,7 +70,12 @@ let references_tailwind css =
   let index = Index.v css in
   Index.at_statements index ~name:"@reference"
   |> List.exists (fun (_, (statement : Index.statement)) ->
-      is_package_url (String.trim statement.prelude))
+      match
+        Cascade.Cursor.try_parse_full_err Css.Stylesheet.read_import_rule
+          (Cascade.Cursor.of_string (String.trim statement.prelude))
+      with
+      | Ok ir -> is_package_url ir.url
+      | Error _ -> false)
 
 (* [@plugin "@tailwindcss/forms"] resets native form controls in the base layer,
    which is the plugin's default strategy. An options block naming [strategy:

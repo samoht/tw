@@ -38,7 +38,7 @@ let preload_imports ~transform ~base_url stylesheet =
   and scan_stmt loader () stmt =
     match Css.as_import stmt with
     | Some ir when not (Tailwind_import.is_package_url ir.url) ->
-        handle loader (Css.decode_import_url ir.url)
+        handle loader ir.url
     | _ -> ()
   and handle loader url =
     match Css.Context.resolve_url loader url with

@@ -213,7 +213,7 @@ let channel_byte : Css.channel -> int option = function
   | Int i -> Some i
   | Num f -> Some (Float.to_int (Float.round f))
   | Pct f -> Some (Float.to_int (Float.round (f *. 2.55)))
-  | Var _ | None -> Option.None
+  | Var _ | Calc _ | None -> Option.None
 
 let oklab_alpha (c : Css.color) alpha : Css.color option =
   let fold r g b =
@@ -318,20 +318,21 @@ let hex_string_of_rgb (r, g, b) =
   set_hex_byte 4 b;
   Bytes.unsafe_to_string buf
 
-(* A var() channel carries no value here, and CSS Color 4's [none] takes the
-   analogous channel of whatever the colour is combined with rather than
-   standing for zero, so neither has a byte. *)
+(* A var() or calc() channel carries no value here, and CSS Color 4's [none]
+   takes the analogous channel of whatever the colour is combined with rather
+   than standing for zero, so neither has a byte. *)
 let int_of_channel : Css.channel -> int option = function
   | Css.Int i -> Some (min 255 (max 0 i))
   | Css.Num f -> Some (min 255 (max 0 (Float.to_int (Float.round f))))
   | Css.Pct f -> Some (min 255 (max 0 (Float.to_int (Float.round (f *. 2.55)))))
-  | Css.Var _ | Css.None -> None
+  | Css.Var _ | Css.Calc _ | Css.None -> None
 
 (* How an alpha channel spells inside a hex colour. *)
 type folded_alpha =
   | Opaque (* no alpha channel at all *)
   | Alpha_byte of int
-  | Alpha_unresolvable (* a var() or calc(), which no hex byte carries *)
+  | Alpha_unresolvable
+(* a var(), a calc() or [none], which no hex byte carries *)
 
 let fold_alpha : Css.alpha -> folded_alpha = function
   | Css.None -> Opaque
@@ -339,7 +340,7 @@ let fold_alpha : Css.alpha -> folded_alpha = function
       Alpha_byte (min 255 (max 0 (Float.to_int (Float.round (f *. 255.)))))
   | Css.Pct f ->
       Alpha_byte (min 255 (max 0 (Float.to_int (Float.round (f *. 2.55)))))
-  | Css.Var _ | Css.Calc _ -> Alpha_unresolvable
+  | Css.Var _ | Css.Calc _ | Css.Alpha_none -> Alpha_unresolvable
 
 let css_color_to_hex (c : Css.color) : Css.color option =
   let hex_of_bytes bytes = Some (Css.hex ("#" ^ shorten_hex_str bytes)) in

@@ -304,19 +304,18 @@ let rec resolve_color_theme_vars theme seen (color : Css.color) =
             in
             { resolved with has_dynamic_color = true })
   | Css.Current -> { color; has_dynamic_color = true; unresolved = true }
-  | Css.Mix { in_space; hue; color1; percent1; color2; percent2 } ->
-      let first = resolve_color_theme_vars theme seen color1 in
-      let second = resolve_color_theme_vars theme seen color2 in
-      let percent1, p1 = resolve_percentage_theme_var theme percent1 in
-      let percent2, p2 = resolve_percentage_theme_var theme percent2 in
-      let has_dynamic_color =
-        first.has_dynamic_color || second.has_dynamic_color
-        || p1.has_dynamic_color || p2.has_dynamic_color
+  | Css.Mix { in_space; hue; color1; percent1; rest } ->
+      let item (c, p) =
+        let c = resolve_color_theme_vars theme seen c in
+        let p, pm = resolve_percentage_theme_var theme p in
+        (c, p, pm)
       in
-      if not has_dynamic_color then static color
-      else if
-        first.unresolved || second.unresolved || p1.unresolved || p2.unresolved
-      then
+      let first, percent1, p1 = item (color1, percent1) in
+      let rest = List.map item rest in
+      let items = (first, percent1, p1) :: rest in
+      let any f = List.exists (fun (c, _, p) -> f c || f p) items in
+      if not (any (fun r -> r.has_dynamic_color)) then static color
+      else if any (fun r -> r.unresolved) then
         (* A browser without [color-mix()] can still use the first operand. Keep
            [unresolved] set so an enclosing mix follows the same rule. *)
         { first with has_dynamic_color = true; unresolved = true }
@@ -329,8 +328,7 @@ let rec resolve_color_theme_vars theme seen (color : Css.color) =
                 hue;
                 color1 = first.color;
                 percent1;
-                color2 = second.color;
-                percent2;
+                rest = List.map (fun (c, p, _) -> (c.color, p)) rest;
               };
           has_dynamic_color = true;
           unresolved = false;

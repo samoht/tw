@@ -837,7 +837,9 @@ let length_percentage_of_length (l : Cascade.Css.length) :
   | Max_content | Min_content | Webkit_max_content | Webkit_min_content
   | Webkit_fit_content | Moz_max_content | Moz_min_content | Moz_fit_content
   | From_font | Hairline | Thin | Medium | Thick | Stretch | Minmax _
-  | Calc_size _ | Anchor_size _ | Anchor _ | Attr _ ->
+  | Calc_size _ | Anchor_size _ | Anchor _ | Attr _ | Webkit_fill_available
+  | Moz_available | Rex _ | Rcap _ | Rch _ | Dvi _ | Dvb _ | Lvi _ | Lvb _
+  | Svi _ | Svb _ ->
       None
 
 let arbitrary_length_percentage s =

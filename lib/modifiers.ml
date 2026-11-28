@@ -127,8 +127,8 @@ let group_selector cls modifier =
   | Group_focus -> gp "group-focus" Focus
   | Group_first -> gp "group-first" First_child
   | Group_last -> gp "group-last" Last_child
-  | Group_odd -> gp "group-odd" (Nth_child (Odd, None))
-  | Group_even -> gp "group-even" (Nth_child (Even, None))
+  | Group_odd -> gp "group-odd" (Nth_child (An_plus_b (2, 1), None))
+  | Group_even -> gp "group-even" (Nth_child (An_plus_b (2, 0), None))
   | Group_only -> gp "group-only" Only_child
   | Group_first_of_type -> gp "group-first-of-type" First_of_type
   | Group_last_of_type -> gp "group-last-of-type" Last_of_type
@@ -177,8 +177,8 @@ let peer_selector cls modifier =
   | Peer_checked -> pp "peer-checked" Checked
   | Peer_first -> pp "peer-first" First_child
   | Peer_last -> pp "peer-last" Last_child
-  | Peer_odd -> pp "peer-odd" (Nth_child (Odd, None))
-  | Peer_even -> pp "peer-even" (Nth_child (Even, None))
+  | Peer_odd -> pp "peer-odd" (Nth_child (An_plus_b (2, 1), None))
+  | Peer_even -> pp "peer-even" (Nth_child (An_plus_b (2, 0), None))
   | Peer_only -> pp "peer-only" Only_child
   | Peer_first_of_type -> pp "peer-first-of-type" First_of_type
   | Peer_last_of_type -> pp "peer-last-of-type" Last_of_type
@@ -298,8 +298,8 @@ let structural_selector cls modifier =
   | First -> cp "first" cls Css.Selector.First_child
   | Last -> cp "last" cls Css.Selector.Last_child
   | Only -> cp "only" cls Css.Selector.Only_child
-  | Odd -> cp "odd" cls Css.Selector.(Nth_child (Odd, None))
-  | Even -> cp "even" cls Css.Selector.(Nth_child (Even, None))
+  | Odd -> cp "odd" cls Css.Selector.(Nth_child (An_plus_b (2, 1), None))
+  | Even -> cp "even" cls Css.Selector.(Nth_child (An_plus_b (2, 0), None))
   | First_of_type -> cp "first-of-type" cls Css.Selector.First_of_type
   | Last_of_type -> cp "last-of-type" cls Css.Selector.Last_of_type
   | Only_of_type -> cp "only-of-type" cls Css.Selector.Only_of_type
@@ -358,21 +358,15 @@ let aria_data_selector cls modifier =
 let pseudo_element_selector cls modifier =
   let cp = class_pseudo in
   match modifier with
-  | Pseudo_before ->
-      Css.Selector.compound
-        [ before cls; Css.Selector.Before Css.Selector.Double ]
-  | Pseudo_after ->
-      Css.Selector.compound
-        [ after cls; Css.Selector.After Css.Selector.Double ]
+  | Pseudo_before -> Css.Selector.compound [ before cls; Css.Selector.Before ]
+  | Pseudo_after -> Css.Selector.compound [ after cls; Css.Selector.After ]
   | Pseudo_marker -> cp "marker" cls Css.Selector.Marker
   | Pseudo_selection -> cp "selection" cls Css.Selector.Selection
   | Pseudo_placeholder -> cp "placeholder" cls Css.Selector.Placeholder
   | Pseudo_backdrop -> cp "backdrop" cls Css.Selector.Backdrop
   | Pseudo_file -> cp "file" cls Css.Selector.File_selector_button
-  | Pseudo_first_letter ->
-      cp "first-letter" cls (Css.Selector.First_letter Css.Selector.Double)
-  | Pseudo_first_line ->
-      cp "first-line" cls (Css.Selector.First_line Css.Selector.Double)
+  | Pseudo_first_letter -> cp "first-letter" cls Css.Selector.First_letter
+  | Pseudo_first_line -> cp "first-line" cls Css.Selector.First_line
   | Pseudo_details_content ->
       cp "details-content" cls Css.Selector.Details_content
   | _ -> aria_data_selector cls modifier

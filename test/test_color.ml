@@ -434,15 +434,22 @@ let test_hsl_non_percentage_channels () =
   in
   Alcotest.(check string)
     "a number saturation and lightness are percentages" "#00ffff"
-    (fold (Hsl { h = Unitless 180.; s = Num 1.0; l = Num 0.5; a = None }));
+    (fold
+       (Hsl
+          {
+            h = Unitless 180.;
+            s = Some (Num 1.0);
+            l = Some (Num 0.5);
+            a = None;
+          }));
   Alcotest.(check string)
     "a var() saturation does not fold" "unfolded"
     (fold
        (Hsl
           {
             h = Unitless 180.;
-            s = Var (Cascade.Values.var_ref "x");
-            l = Pct 50.;
+            s = Some (Var (Cascade.Values.var_ref "x"));
+            l = Some (Pct 50.);
             a = None;
           }))
 
