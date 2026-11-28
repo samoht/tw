@@ -604,6 +604,7 @@ let test_compound_negations () =
     {|.has-not-focus\:flex:has(:not(:focus)){display:flex}|};
   check_utilities "in-not-focus:flex"
     {|:where(:not(:focus)) .in-not-focus\:flex{display:flex}|};
+  (* Tailwind keeps the double negation of a selector as written. *)
   check_utilities "not-not-focus:flex"
     {|.not-not-focus\:flex:not(:not(:focus)){display:flex}|};
   check_utilities "not-not-md:flex"

@@ -170,12 +170,8 @@ let test_arbitrary_selector_combinator () =
    is substituted over the parsed selector, never in the source text: an [&]
    inside a quoted attribute value stays as written. *)
 let test_arbitrary_anchor_in_quoted_value () =
-  (* cascade writes the value unquoted with the [&] escaped. *)
-  let has cls affix =
-    check bool cls true (Astring.String.is_infix ~affix (sheet cls))
-  in
-  has {|[&[data-x="a&b"]]:flex|}
-    {|.\[\&\[data-x\=\"a\&b\"\]\]\:flex[data-x=a\&b]|};
+  check_utilities {|[&[data-x="a&b"]]:flex|}
+    {|.\[\&\[data-x\=\"a\&b\"\]\]\:flex[data-x=a\&b]{display:flex}|};
   (* spellings with no quoted [&] *)
   check_utilities "[&>*]:flex" {|.\[\&\>\*\]\:flex>*{display:flex}|};
   check_utilities "[&_p]:flex" {|.\[\&_p\]\:flex p{display:flex}|};
@@ -580,10 +576,9 @@ let test_selector_underscore_escape () =
     {|.not-\[\.a\\_b\]\:flex:not(.a_b){display:flex}|};
   check_utilities {|[.a\_b_&]:flex|}
     {|.a_b .\[\.a\\_b_\&\]\:flex{display:flex}|};
-  (* A bare [_] still stands for a space. *)
-  check bool "aria-[label=a_b]:flex" true
-    (Astring.String.is_infix ~affix:{|[aria-label=a\ b]|}
-       (sheet "aria-[label=a_b]:flex"))
+  (* A bare [_] still stands for a space, escaped as the pinned CLI does. *)
+  check_utilities "aria-[label=a_b]:flex"
+    {|.aria-\[label\=a_b\]\:flex[aria-label=a\ b]{display:flex}|}
 
 (* [not-[:pseudo]] negates every pseudo-class cascade's selector parser has a
    constructor for as that pseudo-class, so [not-[:target]] negates [:target],
