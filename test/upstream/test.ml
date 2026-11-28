@@ -775,7 +775,10 @@ let run_test_case test expected () =
       if
         match result.Css_compare.result with
         | Css_compare.No_diff -> true
-        | _ -> false
+        | _ ->
+            Test_helpers.paints_the_same
+              ~test_name:(String.concat " " test.classes)
+              ~classnames:test.classes ~tailwind:expected_css ~tw:our_css
       then ()
       else
         let buf = Buffer.create 1024 in

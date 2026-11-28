@@ -311,6 +311,17 @@ val rendering_report :
     out. With both present, a run that renders nothing fails. The page and the
     two sheets are kept under [tmp/browser/]. *)
 
+val paints_the_same :
+  test_name:string ->
+  classnames:string list ->
+  tailwind:string ->
+  tw:string ->
+  bool
+(** [paints_the_same ~test_name ~classnames ~tailwind ~tw] is [true] when the
+    two sheets render [classnames] to the same pixels, as {!rendering_report}
+    measures it. A comparison whose canonical diff lists a difference passes
+    when this holds: the diff picks what to render, the browser decides. *)
+
 val check_rendering_matches :
   ?forms:bool -> ?inner:string -> test_name:string -> Tw.t list -> unit
 (** [check_rendering_matches ?forms ?inner ~test_name utilities] fails when

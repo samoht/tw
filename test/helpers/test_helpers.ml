@@ -268,8 +268,6 @@ let sheets ?(forms = false) utilities =
 let canonical_diff (tailwind, tw) =
   Tw_tools.Parity_compare.diff ~mode:`Canonical tailwind tw
 
-let ordering_diff ?forms utilities = canonical_diff (sheets ?forms utilities)
-
 (* [Css_compare] drops a declaration its reader rejects from that side's AST
    before the comparison runs, so a real difference can surface as a phantom
    addition, or vanish when both sides collapse to the same AST.
@@ -420,6 +418,12 @@ let render_dir root test_name =
       (fun c ->
         match c with 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' -> c | _ -> '_')
       test_name
+  in
+  (* A test named after a long class list would pass the 255-byte limit on a
+     file name: keep a prefix to read and a digest to keep names apart. *)
+  let safe =
+    if String.length safe <= 80 then safe
+    else String.sub safe 0 64 ^ "_" ^ Digest.to_hex (Digest.string test_name)
   in
   let mkdir dir =
     (* Another runner may have created it between the two calls. *)
@@ -592,6 +596,15 @@ let rendering_report ?inner ~test_name ~elements ~tailwind ~tw () =
   | Ok report -> report
   | Error reason -> Alcotest.failf "%s: %s" test_name reason
 
+(* The canonical diff only picks which pairs to render; Chrome decides
+   (docs/parity.md). A difference it lists that paints the same pixels is
+   parity. *)
+let paints_the_same ~test_name ~classnames ~tailwind ~tw =
+  Browser_compare.identical
+    (rendering_report ~test_name
+       ~elements:(render_elements classnames)
+       ~tailwind ~tw ())
+
 let check_rendering_matches ?(forms = false) ?inner ~test_name utilities =
   let classnames = List.map Tw.pp utilities in
   let report =
@@ -606,10 +619,15 @@ let check_rendering_matches ?(forms = false) ?inner ~test_name utilities =
          ~html:"page.html" report)
 
 let check_ordering_matches ?forms ~test_name utilities =
-  let diff = ordering_diff ?forms utilities in
+  let ((tailwind, tw) as pair) = sheets ?forms utilities in
+  let diff = canonical_diff pair in
   check_no_dropped_declarations ~test_name diff;
   match diff.Css_compare.result with
   | Css_compare.No_diff -> ()
+  | _
+    when paints_the_same ~test_name ~classnames:(List.map Tw.pp utilities)
+           ~tailwind ~tw ->
+      ()
   | _ ->
       let buf = Buffer.create 1024 in
       Css_compare.pp ~expected:"Tailwind" ~actual:"Our TW" buf diff;
