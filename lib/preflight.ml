@@ -254,7 +254,12 @@ let list_resets () =
             ])
       [
         list_style
-          (Shorthand { type_ = Some None; position = None; image = Some None });
+          (Shorthand
+             {
+               type_ = Some (None : list_style_type);
+               position = None;
+               image = Some (None : list_style_image);
+             });
       ];
   ]
 

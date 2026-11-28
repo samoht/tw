@@ -606,7 +606,7 @@ module Handler = struct
               Css.outline
                 (Shorthand
                    {
-                     width = Some (Px 2.);
+                     width = Some (Px 2. : Css.border_width);
                      style = Some Solid;
                      color = Some (Css.hex "#0000");
                    });
