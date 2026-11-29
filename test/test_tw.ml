@@ -98,9 +98,12 @@ let check_exact_match tw_styles =
       match diff_result.Css_compare.result with
       | Css_compare.No_diff -> true
       | _ ->
-          Test_helpers.paints_the_same ~test_name ~classnames
-            ~tailwind:(Test_helpers.tailwind_reference_css classnames)
-            ~tw:!tw_css_raw
+          Tw_tools.Parity_compare.unpainted ~expected:tailwind_css
+            ~actual:tw_css diff_result
+          = []
+          && Test_helpers.paints_the_same ~test_name ~classnames
+               ~tailwind:(Test_helpers.tailwind_reference_css classnames)
+               ~tw:!tw_css_raw
     in
     if not parity_equal then (
       (* Only a failure is worth an artefact: a passing run has nothing to diff

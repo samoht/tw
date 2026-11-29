@@ -281,14 +281,12 @@ let comparison f = reporting_errors ~what:"Error during comparison: " f
 
 (* What both diff modes end in: tw's sheet against the reference, [report]
    printing the structural diff and answering its exit status, and the browser
-   verdict. Parity is what the browser renders, and the structural diff is
-   expected to say the same thing: when a document was rendered the two verdicts
-   are compared, and a disagreement is named for what it is - an entry the diff
-   lists over a page that paints alike is an over-report of the differ, a render
-   that differs where the diff lists nothing is an under-report - since either
-   is a bug to fix, in cascade, before the answer can be trusted. The exit
-   status is 0 only when both agree that the sheets are the same, 1 when either
-   differs, 2 when a render could not run. *)
+   verdict. Parity is what the browser renders (docs/parity.md): the diff picks
+   what to render, and a page that paints alike settles every entry it lists but
+   those on a property that paints nothing, which only the diff can see. A
+   render that differs where the diff lists nothing is an under-report of the
+   differ, a bug to fix in cascade. The exit status is 0 when the sheets are the
+   same, 1 when they differ, 2 when a render could not run. *)
 let verdict ~opts ~classes ~legacy_css ~our_css report =
   let diff =
     Tw_tools.Parity_compare.diff ~mode:opts.diff_mode legacy_css our_css
@@ -297,18 +295,30 @@ let verdict ~opts ~classes ~legacy_css ~our_css report =
   match browser_verdict ~opts ~classes ~tailwind:legacy_css ~tw:our_css with
   | None -> `Ok code
   | Some 2 -> `Ok 2
-  | Some rendered ->
-      (match (code, rendered) with
-      | 1, 0 ->
-          print_endline
-            "The render paints the same: the entries above are over-reports of \
-             the structural diff, to cut down and file in cascade."
+  | Some rendered -> (
+      match (code, rendered) with
+      | 1, 0 -> (
+          match
+            Tw_tools.Parity_compare.unpainted ~expected:legacy_css
+              ~actual:our_css diff
+          with
+          | [] ->
+              print_endline
+                "The render paints the same, so the entries above change no \
+                 pixel.";
+              `Ok 0
+          | names ->
+              Fmt.pr
+                "The render paints the same, but %s paint nothing a render can \
+                 compare, so those entries stand.@."
+                (String.concat ", " names);
+              `Ok 1)
       | 0, 1 ->
           print_endline
             "The render differs where the structural diff lists nothing: an \
-             under-report of the differ, to cut down and file in cascade."
-      | _ -> ());
-      `Ok (max code rendered)
+             under-report of the differ, to cut down and file in cascade.";
+          `Ok 1
+      | _ -> `Ok (max code rendered))
 
 let diff_single_class class_str ~(opts : gen_opts) =
   let classes = Tw_tools.Source_scan.split_whitespace class_str in

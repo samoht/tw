@@ -119,7 +119,9 @@ val check_ordering_matches :
     difference in what the utilities emit: a wrong value, a dropped or surplus
     declaration, a rule that is not there. That is most of what the callers
     named "... suborder matches Tailwind" are relying on, and it is worth
-    having; only the ordering half of the name is unearned.
+    having; only the ordering half of the name is unearned. A listed difference
+    passes when a render of the classes paints the same, unless it is on a
+    property {!Tw_tools.Parity_compare.unpainted} names.
 
     {!check_class_order} reads positions back and does check order, for the
     classes it is given. The whole-sheet answer is {!sheet_order_gap}, which the

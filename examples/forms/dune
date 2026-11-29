@@ -38,10 +38,10 @@
    (= %{env:TW_TAILWIND_TESTS=0} 1)))
  (deps forms.css tailwind.css index.html)
  ; Where the canonical diff lists a difference, the render over the page
- ; decides (docs/parity.md).
+ ; decides, but not for a property that paints nothing (docs/parity.md).
  (action
   (setenv
    CASCADE_COLOR
    always
    (system
-    "%{bin:cascade} diff --diff=canonical tailwind.css forms.css || %{bin:cascade} diff --browser --html index.html tailwind.css forms.css"))))
+    "%{bin:cascade} diff --diff=canonical tailwind.css forms.css || (%{exe:../../test/parity/unpainted_check.exe} tailwind.css forms.css && %{bin:cascade} diff --browser --html index.html tailwind.css forms.css)"))))

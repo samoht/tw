@@ -7,7 +7,13 @@
 ; documented command produces.
 
 (executables
- (names sheet_order gen_order_fixture frozen_order site_page corpus_check)
+ (names
+  sheet_order
+  gen_order_fixture
+  frozen_order
+  site_page
+  corpus_check
+  unpainted_check)
  (libraries fmt tw_tools test_helpers cascade.browser))
 
 ; package-lock.json pins the tailwindcss the reference comes from, and the CLI

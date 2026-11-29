@@ -633,9 +633,11 @@ let check_ordering_matches ?forms ~test_name utilities =
   match diff.Css_compare.result with
   | Css_compare.No_diff -> ()
   | _
-    when paints_the_same ~test_name ~classnames
-           ~tailwind:(tailwind_reference_css ?forms classnames)
-           ~tw ->
+    when Tw_tools.Parity_compare.unpainted ~expected:(fst pair) ~actual:tw diff
+         = []
+         && paints_the_same ~test_name ~classnames
+              ~tailwind:(tailwind_reference_css ?forms classnames)
+              ~tw ->
       ()
   | _ ->
       let buf = Buffer.create 1024 in
