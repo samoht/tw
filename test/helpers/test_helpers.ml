@@ -76,6 +76,13 @@ let tailwind_css ?(forms = false) classnames =
   require_tailwind_cli ();
   Tw_tools.Tailwind_gen.generate ~minify:true ~optimize:true ~forms classnames
 
+(* What a render compares against: Tailwind's sheet before lightningcss rounds
+   its numbers and folds its colours (docs/parity.md). The minified sheet above
+   only feeds the canonical diff, which picks what to render. *)
+let tailwind_reference_css ?(forms = false) classnames =
+  require_tailwind_cli ();
+  Tw_tools.Tailwind_gen.generate ~minify:false ~optimize:false ~forms classnames
+
 (* Which CSS properties a class declares. Custom properties count: a drop-shadow
    colour and a drop-shadow size conflict only on [--tw-drop-shadow]. *)
 (* Compiling a class is the expensive part of building the pair list, and each
@@ -610,7 +617,7 @@ let check_rendering_matches ?(forms = false) ?inner ~test_name utilities =
   let report =
     rendering_report ?inner ~test_name
       ~elements:(render_elements classnames)
-      ~tailwind:(tailwind_css ~forms classnames)
+      ~tailwind:(tailwind_reference_css ~forms classnames)
       ~tw:(our_css utilities) ()
   in
   if not (Browser_compare.identical report) then
@@ -619,14 +626,16 @@ let check_rendering_matches ?(forms = false) ?inner ~test_name utilities =
          ~html:"page.html" report)
 
 let check_ordering_matches ?forms ~test_name utilities =
-  let ((tailwind, tw) as pair) = sheets ?forms utilities in
+  let ((_, tw) as pair) = sheets ?forms utilities in
   let diff = canonical_diff pair in
   check_no_dropped_declarations ~test_name diff;
+  let classnames = List.map Tw.pp utilities in
   match diff.Css_compare.result with
   | Css_compare.No_diff -> ()
   | _
-    when paints_the_same ~test_name ~classnames:(List.map Tw.pp utilities)
-           ~tailwind ~tw ->
+    when paints_the_same ~test_name ~classnames
+           ~tailwind:(tailwind_reference_css ?forms classnames)
+           ~tw ->
       ()
   | _ ->
       let buf = Buffer.create 1024 in

@@ -28,6 +28,10 @@ val tailwind_css : ?forms:bool -> string list -> string
     same classes. Goes through {!require_tailwind_cli}, so it skips the test
     when the CLI is unavailable and fails it under [TW_TAILWIND_TESTS=1]. *)
 
+val tailwind_reference_css : ?forms:bool -> string list -> string
+(** [tailwind_reference_css classnames] is the same sheet before lightningcss
+    minifies it, the reference a render compares against. *)
+
 val declarations_of_class :
   ?theme:Tw.Scheme.t -> ?minify:bool -> string -> string list
 (** [declarations_of_class cls] is what [cls] writes on an element carrying it,
