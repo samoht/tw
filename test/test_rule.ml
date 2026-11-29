@@ -130,15 +130,14 @@ let check_escape_class_name () =
 (* [escape_class_name] strips the dot off cascade's selector printer, so what it
    returns is the spelling that lands in the sheet. Cascade's ident escaper,
    [Parser.escape_ident], is not interchangeable with it. Both spell a name that
-   decodes back to the source, so markup matches either, but they pick different
-   escapes: above U+007F the printer hex-escapes where the ident escaper keeps
-   the source bytes, which is the spelling Tailwind prints, and on a leading
-   dash-digit, which has to be broken up or the selector re-tokenises as a
-   number, the printer escapes the dash and the ident escaper the digit. *)
+   decodes back to the source, so markup matches either. The printer keeps the
+   source bytes above U+007F, and breaks up a leading dash-digit, which would
+   otherwise re-tokenise as a number, by escaping the digit, both as Tailwind
+   does. *)
 let check_escape_class_name_hex_escapes () =
-  check string "breaks up a leading dash-digit" "\\2d 4xl"
+  check string "breaks up a leading dash-digit" "-\\34 xl"
     (Tw.Rule.escape_class_name "-4xl");
-  check string "hex-escapes above U+007F" "aria-\\[\\e9 tat\\]\\:flex"
+  check string "keeps the bytes above U+007F" "aria-\\[état\\]\\:flex"
     (Tw.Rule.escape_class_name "aria-[état]:flex")
 
 let test_modifier_to_rule () =
@@ -171,15 +170,12 @@ let test_arbitrary_selector_combinator () =
    is substituted over the parsed selector, never in the source text: an [&]
    inside a quoted attribute value stays as written. *)
 let test_arbitrary_anchor_in_quoted_value () =
-  (* This one stays on a substring. tw's library writes the attribute value
-     quoted, exactly as the pinned CLI does, but the optimizer the [tw] binary
-     runs respells it as [data-x=a\&b], so [--diff] reports a difference and the
-     sheet cannot be pinned as agreed output. *)
+  (* cascade writes the value unquoted with the [&] escaped. *)
   let has cls affix =
     check bool cls true (Astring.String.is_infix ~affix (sheet cls))
   in
   has {|[&[data-x="a&b"]]:flex|}
-    {|.\[\&\[data-x\=\"a\&b\"\]\]\:flex[data-x="a&b"]|};
+    {|.\[\&\[data-x\=\"a\&b\"\]\]\:flex[data-x=a\&b]|};
   (* spellings with no quoted [&] *)
   check_utilities "[&>*]:flex" {|.\[\&\>\*\]\:flex>*{display:flex}|};
   check_utilities "[&_p]:flex" {|.\[\&_p\]\:flex p{display:flex}|};
@@ -584,11 +580,9 @@ let test_selector_underscore_escape () =
     {|.not-\[\.a\\_b\]\:flex:not(.a_b){display:flex}|};
   check_utilities {|[.a\_b_&]:flex|}
     {|.a_b .\[\.a\\_b_\&\]\:flex{display:flex}|};
-  (* A bare [_] still stands for a space. This one stays on a substring: tw
-     quotes the attribute value where the pinned CLI escapes the space
-     ([aria-label=a\ b]), so [--diff] reports a changed selector. *)
+  (* A bare [_] still stands for a space. *)
   check bool "aria-[label=a_b]:flex" true
-    (Astring.String.is_infix ~affix:{|[aria-label="a b"]|}
+    (Astring.String.is_infix ~affix:{|[aria-label=a\ b]|}
        (sheet "aria-[label=a_b]:flex"))
 
 (* [not-[:pseudo]] negates every pseudo-class cascade's selector parser has a

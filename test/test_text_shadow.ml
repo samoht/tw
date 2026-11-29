@@ -106,7 +106,7 @@ let test_arbitrary_colour_opacity () =
     [
       "--tw-text-shadow-alpha:50%";
       "text-shadow:0 0 8px var(--tw-text-shadow-color,oklab(from oklch(50%.2 \
-       250) l a b/.5))";
+       250) l a b/50%))";
     ];
   Test_helpers.check_declarations ~minify:false
     "text-shadow-[0_0_8px_#f00]/[var(--x)]"
@@ -231,7 +231,7 @@ let test_colour_opacity_var () =
     ];
   Test_helpers.check_declarations ~minify:false "text-shadow-current/[var(--o)]"
     [
-      "--tw-text-shadow-color: currentColor";
+      "--tw-text-shadow-color: currentcolor";
       "--tw-text-shadow-color: " ^ mixed "currentcolor";
     ];
   Test_helpers.check_declarations ~minify:false "text-shadow-[#123456]/(--o)"
@@ -342,7 +342,7 @@ let test_project_token () =
     [
       "--tw-text-shadow-alpha:50%";
       "text-shadow:0 1px 0 \
-       var(--tw-text-shadow-color,oklab(54.31225655%-.08964706 -.0236338/.5))";
+       var(--tw-text-shadow-color,oklab(54.31225655%-.08964706-.0236338/.5))";
     ];
   Test_helpers.check_declarations ~theme "text-shadow-glow"
     [
@@ -359,7 +359,7 @@ let test_project_token () =
     "text-shadow-glow/50 nests the color-mix guard in the relative one" true
     (Astring.String.is_infix
        ~affix:
-         {|@supports(color:lab(from red l a b)){.text-shadow-glow\/50{text-shadow:0 0 8px var(--tw-text-shadow-color,currentcolor),0 0 2px var(--tw-text-shadow-color,oklab(from var(--g) l a b/.5))}@supports(color:color-mix(in lab,red,red)){.text-shadow-glow\/50{text-shadow:0 0 8px var(--tw-text-shadow-color,color-mix(in oklab,currentcolor 50%,transparent)),0 0 2px var(--tw-text-shadow-color,oklab(from var(--g) l a b/.5))}}}|}
+         {|@supports(color:lab(from red l a b)){.text-shadow-glow\/50{text-shadow:0 0 8px var(--tw-text-shadow-color,currentcolor),0 0 2px var(--tw-text-shadow-color,oklab(from var(--g) l a b/50%))}@supports(color:color-mix(in lab,red,red)){.text-shadow-glow\/50{text-shadow:0 0 8px var(--tw-text-shadow-color,color-mix(in oklab,currentcolor 50%,transparent)),0 0 2px var(--tw-text-shadow-color,oklab(from var(--g) l a b/50%))}}}|}
        sheet);
   Alcotest.(check bool)
     "an undeclared text-shadow name is rejected" true

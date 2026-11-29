@@ -309,7 +309,7 @@ let test_drop_shadow_keyword_and_alpha () =
         "--tw-drop-shadow:var(--tw-drop-shadow-size)";
       ]
   in
-  keyword "drop-shadow-current" "currentColor" "currentcolor";
+  keyword "drop-shadow-current" "currentcolor" "currentcolor";
   keyword "drop-shadow-transparent" "transparent" "transparent";
   (* The whole list says the size form replaces the shadow's own colour and
      leaves the theme token out. *)
@@ -549,7 +549,7 @@ let test_drop_shadow_arbitrary_opacity () =
       "--tw-drop-shadow-size:drop-shadow(0 1px 2px \
        var(--tw-drop-shadow-color,var(--c)))";
       "--tw-drop-shadow-size:drop-shadow(0 1px 2px \
-       var(--tw-drop-shadow-color,oklab(from var(--c) l a b/.5)))";
+       var(--tw-drop-shadow-color,oklab(from var(--c) l a b/50%)))";
       "--tw-drop-shadow:var(--tw-drop-shadow-size)";
       chain_min;
     ];
@@ -592,7 +592,7 @@ let test_project_drop_shadow_opacity () =
       "--tw-drop-shadow-size:drop-shadow(0 0 4px \
        var(--tw-drop-shadow-color,var(--halo)))";
       "--tw-drop-shadow-size:drop-shadow(0 0 4px \
-       var(--tw-drop-shadow-color,oklab(from var(--halo) l a b/.5)))";
+       var(--tw-drop-shadow-color,oklab(from var(--halo) l a b/50%)))";
       "--tw-drop-shadow:var(--tw-drop-shadow-size)";
       chain_min;
     ]

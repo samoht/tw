@@ -385,9 +385,8 @@ let test_data_bracket_operators () =
     {|.data-\[foo\|\=bar\]\:flex[data-foo|=bar]{display:flex}|};
   check_utilities "data-[open]:flex"
     {|.data-\[open\]\:flex[data-open]{display:flex}|};
-  (* A decoded space in the value stays on a substring: tw quotes the attribute
-     value where the pinned CLI escapes the space instead ([data-foo=a\ b]). *)
-  emits {|[data-foo="a b"]|} "data-[foo='a_b']:flex";
+  (* A decoded space in the value is escaped. *)
+  emits {|[data-foo=a\ b]|} "data-[foo='a_b']:flex";
   check_utilities "data-[foo=bar_i]:flex"
     {|.data-\[foo\=bar_i\]\:flex[data-foo=bar i]{display:flex}|};
   check_utilities "data-[foo=bar_s]:flex"

@@ -162,13 +162,13 @@ let test_border_side_keyword_and_bracket_opacity () =
     Test_helpers.check_declarations ~theme ~minify:false cls
       [ prop ^ ": " ^ value ]
   in
-  guarded "border-t-current/50" "border-top-color" "currentColor"
+  guarded "border-t-current/50" "border-top-color" "currentcolor"
     "color-mix(in oklab, currentcolor 50%, transparent)";
-  guarded "border-x-current/(--o)" "border-inline-color" "currentColor"
+  guarded "border-x-current/(--o)" "border-inline-color" "currentcolor"
     "color-mix(in oklab, currentcolor var(--o), transparent)";
-  guarded "border-s-current/half" "border-inline-start-color" "currentColor"
+  guarded "border-s-current/half" "border-inline-start-color" "currentcolor"
     "color-mix(in oklab, currentcolor var(--opacity-half), transparent)";
-  guarded "border-t-current/[50%]" "border-top-color" "currentColor"
+  guarded "border-t-current/[50%]" "border-top-color" "currentcolor"
     "color-mix(in oklab, currentcolor 50%, transparent)";
   guarded "border-t-[var(--c)]/(--o)" "border-top-color" "var(--c)"
     "color-mix(in oklab, var(--c) var(--o), transparent)";
@@ -621,7 +621,7 @@ let test_shadeless_palette_name_rejected () =
            50%,transparent)";
         ] );
       ("bg-transparent", [ "background-color:#0000" ]);
-      ("text-current", [ "color:currentColor" ]);
+      ("text-current", [ "color:currentcolor" ]);
       ("text-inherit", [ "color:inherit" ]);
     ];
   let theme =
@@ -1092,7 +1092,7 @@ let test_current_and_var_opacity_var () =
       ]
   in
   List.iter
-    (fun (cls, property) -> mixed cls property "currentColor" "currentcolor")
+    (fun (cls, property) -> mixed cls property "currentcolor" "currentcolor")
     [
       ("text-current/(--o)", "color");
       ("text-current/[var(--o)]", "color");
@@ -1120,7 +1120,7 @@ let test_bg_current_named_opacity () =
   in
   Test_helpers.check_declarations ~theme ~minify:false "bg-current/half"
     [
-      "background-color: currentColor";
+      "background-color: currentcolor";
       "background-color: color-mix(in oklab, currentcolor var(--opacity-half), \
        transparent)";
     ]

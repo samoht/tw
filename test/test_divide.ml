@@ -217,7 +217,7 @@ let test_arbitrary_bracket_color_token_stream () =
 let test_bracket_named_color () =
   let emits decl cls = Test_helpers.check_declarations cls [ decl ] in
   emits "border-color:rebeccapurple" "divide-[rebeccapurple]";
-  emits "border-color:currentColor" "divide-[currentColor]";
+  emits "border-color:currentcolor" "divide-[currentColor]";
   (* the modifier mixes into the colour the bracket named, not into black *)
   Test_helpers.check_declarations ~minify:false "divide-[rebeccapurple]/50"
     [ "border-color: color-mix(in oklab, rebeccapurple 50%, transparent)" ];
@@ -237,8 +237,8 @@ let test_colour_opacity_var () =
         ^ " var(--o), transparent)";
       ]
   in
-  mixed "divide-current/(--o)" "currentColor" "currentcolor";
-  mixed "divide-current/[var(--o)]" "currentColor" "currentcolor";
+  mixed "divide-current/(--o)" "currentcolor" "currentcolor";
+  mixed "divide-current/[var(--o)]" "currentcolor" "currentcolor";
   mixed "divide-[var(--c)]/(--o)" "var(--c)" "var(--c)";
   mixed "divide-[color:var(--c)]/(--o)" "var(--c)" "var(--c)";
   mixed "divide-[color:var(--c)]/[var(--o)]" "var(--c)" "var(--c)";

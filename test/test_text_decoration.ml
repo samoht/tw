@@ -183,10 +183,10 @@ let test_decoration_opacity_var () =
         ])
   in
   mixed "decoration-current/(--o)"
-    [ "text-decoration-color:currentColor" ]
+    [ "text-decoration-color:currentcolor" ]
     "currentcolor";
   mixed "decoration-current/[var(--o)]"
-    [ "text-decoration-color:currentColor" ]
+    [ "text-decoration-color:currentcolor" ]
     "currentcolor";
   mixed "decoration-[var(--c)]/(--o)"
     [
@@ -237,7 +237,7 @@ let test_decoration_bracket_named_color () =
   check_declarations "decoration-[rebeccapurple]"
     [ "text-decoration-color:rebeccapurple" ];
   check_declarations "decoration-[currentColor]"
-    [ "text-decoration-color:currentColor" ];
+    [ "text-decoration-color:currentcolor" ];
   (* the modifier mixes into the colour the bracket named, not into black *)
   Test_helpers.check_declarations ~minify:false "decoration-[rebeccapurple]/50"
     [

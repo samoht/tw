@@ -212,10 +212,10 @@ let test_bracket_image_underscore_escape () =
 (* Tailwind leaves a bare [_] alone inside [url()], where it is part of the file
    name rather than an encoded space, so [mask-[url('a_b.png')]] names
    [a_b.png]. Only the [\_] escape is undone, the way the background family
-   already reads it. The quotes are the minifier's to drop, on both sides. *)
+   already reads it. The url keeps the quotes it was written with. *)
 let test_bracket_url_keeps_underscores () =
   Test_helpers.check_declarations "mask-[url('a_b.png')]"
-    [ "-webkit-mask-image:url(a_b.png)"; "mask-image:url(a_b.png)" ];
+    [ "-webkit-mask-image:url('a_b.png')"; "mask-image:url('a_b.png')" ];
   Test_helpers.check_declarations "mask-[url(a_b.png)]"
     [ "-webkit-mask-image:url(a_b.png)"; "mask-image:url(a_b.png)" ]
 

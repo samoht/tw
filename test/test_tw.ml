@@ -586,7 +586,7 @@ let theme_function_custom_property_binding () =
   Alcotest.(check string)
     "an override reaches the binding and the inlined value"
     "@layer theme,components,utilities;@layer \
-     theme{:root,:host{--spacing:.5rem}}@layer components;@layer \
+     theme{:root,:host{--spacing:0.5rem}}@layer components;@layer \
      utilities{.p-\\[theme\\(--spacing\\)\\]{padding:.5rem}}"
     (sheet ~theme [ "p-[theme(--spacing)]" ])
 

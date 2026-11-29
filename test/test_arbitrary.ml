@@ -315,9 +315,8 @@ let test_mix_polyfill () =
   pair "[box-shadow:0_0_0_1px_color-mix(in_oklab,red_var(--o),transparent)]"
     ~open_:"box-shadow: 0 0 0 1px red"
     ~guarded:("box-shadow: 0 0 0 1px " ^ mix "red" "var(--o)");
-  (* [currentColor] is cascade's spelling of the keyword outside a mix *)
   pair "[background-image:linear-gradient(--alpha(currentcolor/50%),blue)]"
-    ~open_:"background-image: linear-gradient(currentColor, blue)"
+    ~open_:"background-image: linear-gradient(currentcolor, blue)"
     ~guarded:
       ("background-image: linear-gradient(" ^ mix "currentcolor" "50%"
      ^ ", blue)");
@@ -339,7 +338,7 @@ let test_mix_polyfill () =
      twin, [currentcolor] and a custom property need the pair *)
   Test_helpers.check_declarations ~minify:false "[color:red]/50"
     [ "color: " ^ mix "red" "50%" ];
-  pair "[color:currentcolor]/50" ~open_:"color: currentColor"
+  pair "[color:currentcolor]/50" ~open_:"color: currentcolor"
     ~guarded:("color: " ^ mix "currentcolor" "50%");
   pair "[--x:red]/(--o)" ~open_:"--x: red"
     ~guarded:("--x: " ^ mix "red" "var(--o)");
