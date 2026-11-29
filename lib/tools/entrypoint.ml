@@ -73,9 +73,19 @@ let fallback_declaration ~theme declaration =
       match Tw.Color.pre_color_mix_fallback theme color with
       | None -> None
       | Some fallback ->
+          (* The fallback is for a browser that reads no [color-mix()], which
+             reads no [color()] either, so the folded colour is spelled as the
+             hex a display paints for it. *)
           let fallback_value =
-            Css.color fallback |> Css.Declaration.normalize
-            |> Css.declaration_value ~minify:true
+            let folded =
+              Css.color fallback |> Css.Declaration.normalize
+              |> Css.declaration_value ~minify:true
+            in
+            match Css.parse_color folded with
+            | Some c ->
+                Css.color (Css.Values.gamut_map_color c)
+                |> Css.declaration_value ~minify:true
+            | None -> folded
           in
           let layer = Css.Declaration.custom_declaration_layer declaration in
           Css.Declaration.parse_declaration ?layer
