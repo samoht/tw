@@ -385,44 +385,40 @@ let fold_static_number_math css =
 (* [color-mix(in oklab, C p%, transparent)] denotes the concrete colour C at
    alpha p, which LightningCSS folds to an [oklab(...)] in the fixtures. tw
    keeps the colour itself (exact and shorter once cascade folds it to a hex),
-   so re-express it as that oklab -- resolving C through cascade's own colour
-   fold, which handles named colours like [red] that have no public name->rgb
-   table -- and let the shared truncation reconcile it with the fixture. A
-   [var()] or [currentcolor] operand does not fold to a hex (the [[^,()]+]
-   capture also skips [var(...)]), so its color-mix is left untouched. *)
+   so re-express it as that oklab, a named colour through its hex, and let the
+   shared truncation reconcile it with the fixture. A [var()] or [currentcolor]
+   operand has no hex (the [[^,()]+] capture also skips [var(...)]), so its
+   color-mix is left untouched. *)
 let color_mix_re =
   (* [our_css] is minified ([,] with no following space) while the fixtures keep
      [, ]; match either. *)
   Re.Pcre.regexp
     {|color-mix\(in oklab,\s*([^,()]+?)\s+([0-9.]+)%,\s*transparent\)|}
 
-let hex_re = Re.Pcre.regexp {|#[0-9a-fA-F]+|}
-
 let color_mix_to_oklab s =
   Re.replace color_mix_re s ~f:(fun g ->
       let whole = Re.Group.get g 0 in
-      match Fmt.kstr Css.of_string ".x{color:%s}" whole with
-      | Error _ -> whole
-      | Ok { stylesheet; _ } -> (
-          let folded = Css.to_string ~minify:true (Css.optimize stylesheet) in
-          match Re.exec_opt hex_re folded with
-          | None -> whole (* did not fold to a hex: keep (var / currentcolor) *)
-          | Some m -> (
-              (* A short hex parses to [Authored_hex] (source spelling kept);
-                 both it and [Hex] carry decoded [r]/[g]/[b]. *)
-              match Css.parse_color (Re.Group.get m 0) with
-              | Some
-                  ( Css.Hex { r; g = green; b; _ }
-                  | Css.Authored_hex { r; g = green; b; _ } ) ->
-                  let f x = float_of_int x /. 255. in
-                  let l, a, b =
-                    Cascade.Color_space.oklab_of_linear_srgb
-                      (Cascade.Color_space.linear_rgb_of_rgb
-                         (f r, f green, f b))
-                  in
-                  let alpha = float_of_string (Re.Group.get g 2) /. 100. in
-                  Fmt.str "oklab(%.6f%% %.6f %.6f / %.6f)" (l *. 100.) a b alpha
-              | _ -> whole)))
+      match Css.parse_color (String.trim (Re.Group.get g 1)) with
+      | None -> whole
+      | Some c -> (
+          match Css.Values.nonkeyword_color c with
+          | Css.Hex { r; g = green; b; _ }
+          | Css.Authored_hex { r; g = green; b; _ } ->
+              let f x = float_of_int x /. 255. in
+              let l, a, b =
+                Cascade.Color_space.oklab_of_linear_srgb
+                  (Cascade.Color_space.linear_rgb_of_rgb (f r, f green, f b))
+              in
+              let alpha = float_of_string (Re.Group.get g 2) /. 100. in
+              (* Printed as cascade prints a number, the spelling the fixture's
+                 custom properties keep as written. *)
+              let num x =
+                Css.Pp.to_string ~minify:true Css.Values.pp_number (Css.Num x)
+              in
+              Fmt.str "oklab(%s%% %s %s / %s)"
+                (num (l *. 100.))
+                (num a) (num b) (num alpha)
+          | _ -> whole))
 
 (* Tailwind writes the [color-mix] fallback percentage as a bare number:
    [color-mix(in srgb, red .5, transparent)]. CSS Color 5 sec. 3.1 admits only a
@@ -764,10 +760,13 @@ let run_test_case test expected () =
         s |> fold_static_number_math |> color_mix_percentage
         |> color_mix_to_oklab |> truncate_color_precision
       in
+      (* Tailwind's snapshot serialiser truncates the fixture's colours, so both
+         sides are compared, and rendered, after that same truncation. *)
+      let expected_css = normalize_colors expected_css in
+      let our_css_normalized = normalize_colors our_css in
       let result =
-        Tw_tools.Parity_compare.diff ~mode:`Canonical
-          (normalize_colors expected_css)
-          (normalize_colors our_css)
+        Tw_tools.Parity_compare.diff ~mode:`Canonical expected_css
+          our_css_normalized
       in
       Test_helpers.check_no_dropped_declarations
         ~test_name:(String.concat " " test.classes)
@@ -778,7 +777,8 @@ let run_test_case test expected () =
         | _ ->
             Test_helpers.paints_the_same
               ~test_name:(String.concat " " test.classes)
-              ~classnames:test.classes ~tailwind:expected_css ~tw:our_css
+              ~classnames:test.classes ~tailwind:expected_css
+              ~tw:our_css_normalized
       then ()
       else
         let buf = Buffer.create 1024 in
@@ -889,7 +889,7 @@ let test_color_tolerance () =
      the fixture value. *)
   Alcotest.(check string)
     "color-mix(red 20%) re-expressed as the fixture oklab"
-    "oklab(62.795% 0.224 0.125 / 0.200)"
+    "oklab(62.795% .224 .125 / .2)"
     (truncate_color_precision
        (color_mix_to_oklab "color-mix(in oklab, red 20%, transparent)"));
   (* A var() operand cannot fold to a concrete colour, so its color-mix (which
