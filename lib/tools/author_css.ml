@@ -88,11 +88,24 @@ let nest_on_ampersand ~classes sel =
   | Some arms -> Cascade.Selector.list (List.map arm arms)
   | None -> arm sel
 
+(* A rule that is the bare [&] lends its declarations to the applying rule as
+   they stand, the way Tailwind inlines them. Wrapped in [&{...}] they would be
+   lost under a pseudo-element: CSS Nesting 1 sec. 4.1 lets [&] represent no
+   pseudo-element, so [.x::before{&{...}}] matches nothing. *)
 let render_nested_utilities ~classes stmts =
   stmts
   |> Css.map (fun sel decls ->
       Css.rule ~selector:(nest_on_ampersand ~classes sel) decls)
-  |> Statements.merge_same_selector |> Css.v |> Css.to_string ~minify:true
+  |> Statements.merge_same_selector
+  |> List.map (fun stmt ->
+      match Css.as_rule stmt with
+      | Some (Cascade.Selector.Nesting, decls, _) ->
+          String.concat ""
+            (List.map
+               (fun d -> Css.Declaration.to_string ~minify:true d ^ ";")
+               decls)
+      | _ -> Css.to_string ~minify:true (Css.v [ stmt ]))
+  |> String.concat ""
 
 (* What goes to the top of the sheet rather than under the [&] that applied the
    utilities: a rule naming no class, which is the [:root] block declaring the
