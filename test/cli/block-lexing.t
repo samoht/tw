@@ -26,9 +26,7 @@ it along:
 
 The variant still applies, and its own declaration keeps the brace:
 
-  $ tw --minify --input-css str.css index.html | grep -cF '.weird\:flex:hover{content:"}"}'
-  1
-  $ tw --minify --input-css str.css index.html | grep -cF '.weird\:flex:hover{display:flex}'
+  $ tw --minify --input-css str.css index.html | grep -cF '.weird\:flex:hover{content:"}";display:flex}'
   1
 
 The control, the same entrypoint with a brace-free string:
@@ -40,7 +38,7 @@ The control, the same entrypoint with a brace-free string:
   > EOF
   $ tw --minify --input-css ctrl.css plain.html | grep -cF '.after{color:blue}'
   1
-  $ tw --minify --input-css ctrl.css index.html | grep -cF '.weird\:flex:hover{content:"x"}'
+  $ tw --minify --input-css ctrl.css index.html | grep -cF '.weird\:flex:hover{content:"x";display:flex}'
   1
 
 A comment is nothing to a CSS parser, so a [{] written in one opens no block:
@@ -65,7 +63,7 @@ it:
   > EOF
   $ tw --minify --input-css esc.css plain.html | grep -cF '.after{color:blue}'
   1
-  $ tw --minify --input-css esc.css index.html | grep -cF '.weird\:flex:hover{display:flex}'
+  $ tw --minify --input-css esc.css index.html | grep -cF '.weird\:flex:hover{content:"\"}";display:flex}'
   1
 
 An escaped brace in a selector is part of the identifier, not a delimiter:
@@ -139,7 +137,7 @@ The remaining entrypoint rewrites use the same token boundaries. A literal
   > EOF
   $ tw --minify --input-css slot.css index.html | grep -cF 'content:"@slot"'
   1
-  $ tw --minify --input-css slot.css index.html | grep -cF '.weird\:flex:hover{display:flex}'
+  $ tw --minify --input-css slot.css index.html | grep -cF '.weird\:flex:hover{content:"@slot";display:flex}'
   1
 
 Likewise, Tailwind-looking at-rules inside a string are ordinary string
@@ -162,11 +160,7 @@ expanded by [@apply]; that brace is not the end of the author rule:
   > @import "tailwindcss";
   > .box { @apply content-['}'] flex; color: red; }
   > EOF
-  $ tw --minify --input-css apply.css plain.html | grep -c '\.box{[^}]*--tw-content:"}"'
-  1
-  $ tw --minify --input-css apply.css plain.html | grep -c '\.box{[^}]*display:flex'
-  1
-  $ tw --minify --input-css apply.css plain.html | grep -c '\.box{[^}]*color:red'
+  $ tw --minify --input-css apply.css plain.html | grep -cF '.box{display:flex;--tw-content:"}";content:var(--tw-content);color:red}'
   1
 
 Finally, a closing parenthesis inside a quoted Tailwind import option belongs
