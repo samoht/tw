@@ -505,6 +505,10 @@ let cases =
          "@property --my-x { syntax: \"<length>\"; inherits: false; \
           initial-value: 0px; } .a { --my-x: 2px; }");
     case "plugin-typography"
+      ~why:
+        "tw writes the plugin's ratios to seven decimals as Tailwind does, and \
+         lightningcss rounds them to six figures, which moves a heading by a \
+         fraction of a pixel"
       (fenced "@plugin \"@tailwindcss/typography\"; .btn { @apply prose; }");
     case "config-js"
       ~files:
