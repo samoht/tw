@@ -294,6 +294,38 @@ let equal_dedup_key (typ, sel, props, nested) (typ', sel', props', nested') =
   && List.equal Css.Declaration.equal_declaration props props'
   && List.equal Css.equal_statement nested nested'
 
+(* Tailwind's AST optimiser keeps the last of a rule's identical declarations,
+   so [.line-y { position: relative; &::before {...} position: relative }]
+   writes [position: relative] once, after the nested rule. Flattened, that rule
+   is every rule of the declared utility with its selector, and a rule left with
+   nothing goes. A built-in emitted twice keeps its first copy, in
+   [deduplicate_typed_triples]. *)
+let last_declarations_win ~declared triples =
+  let seen = Hashtbl.create 8 in
+  let keep cls sel d =
+    let key =
+      ( cls,
+        Css.Selector.to_string sel,
+        Css.declaration_name d,
+        Css.declaration_value ~minify:true d,
+        Css.declaration_is_important d )
+    in
+    if Hashtbl.mem seen key then false
+    else (
+      Hashtbl.add seen key ();
+      true)
+  in
+  List.fold_left
+    (fun acc ((typ, sel, props, order, nested, base_class, merge_key) as t) ->
+      match (typ, nested, props, base_class) with
+      | `Regular, [], _ :: _, Some cls when declared cls -> (
+          match List.rev (List.filter (keep cls sel) (List.rev props)) with
+          | [] -> acc
+          | props ->
+              (typ, sel, props, order, nested, base_class, merge_key) :: acc)
+      | _ -> t :: acc)
+    [] (List.rev triples)
+
 let deduplicate_typed_triples triples =
   let seen = Hashtbl.create (List.length triples) in
   List.filter
@@ -408,6 +440,19 @@ let add_index ?theme ?(declared = fun _ -> false) triples =
    branch. Tailwind keeps those rules together. Preserve their source order as
    one sortable block instead of letting the rule comparator interleave a later
    candidate between the branches. *)
+(* Tailwind sorts a declared utility as the one rule it writes, so the block
+   sorts as its rule on the bare class when it has one: flattening can put that
+   rule after the nested ones ([.line-y::before] ahead of [.line-y]). *)
+let block_key cls first rules =
+  let bare = Css.Selector.to_string (Css.Selector.Class cls) in
+  match
+    List.find_opt
+      (fun (r : Sort.indexed_rule) -> String.equal r.selector_str bare)
+      rules
+  with
+  | Some r -> r
+  | None -> first
+
 let sort_indexed_blocks indexed =
   let groups = Hashtbl.create 8 in
   List.iter
@@ -428,7 +473,8 @@ let sort_indexed_blocks indexed =
         | true, Some cls when Hashtbl.mem emitted cls -> None
         | true, Some cls ->
             Hashtbl.add emitted cls ();
-            Some (r, List.rev (Hashtbl.find groups cls))
+            let rules = List.rev (Hashtbl.find groups cls) in
+            Some (block_key cls r rules, rules)
         | _ -> Some (r, [ r ]))
       indexed
   in
@@ -507,9 +553,11 @@ let statements_of_sorted_rules ?verbatim sorted_rules =
   |> Css.Optimize.merge_distant_containers
 
 (* The sorted rules give the first-usage order of variables. *)
-let sorted_indexed_rules ?theme ?declared all_rules =
-  all_rules |> List.map rule_to_triple |> deduplicate_typed_triples
-  |> add_index ?theme ?declared |> sort_indexed_blocks
+let sorted_indexed_rules ?theme ?(declared = fun _ -> false) all_rules =
+  all_rules |> List.map rule_to_triple
+  |> last_declarations_win ~declared
+  |> deduplicate_typed_triples |> add_index ?theme ~declared
+  |> sort_indexed_blocks
 
 (* Names include the [--] prefix. A var without a property_order sorts at
    1000. *)
