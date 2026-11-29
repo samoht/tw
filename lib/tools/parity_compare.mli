@@ -25,3 +25,13 @@ val browser :
     and under tw's with {!Browser_compare.run}, the first named [Tailwind] and
     the second [tw]. It is [Error] when a class of [classes] is {!uncovered},
     before any browser runs, and when {!Browser_compare.run} is. *)
+
+val unpainted :
+  expected:string -> actual:string -> Cascade_diff.Css_compare.t -> string list
+(** [unpainted ~expected ~actual diff] is the properties the entries of [diff]
+    name that leave no pixel for a render to compare, sorted: [cursor], hit
+    testing, selection, scrolling, transitions and animations. A custom property
+    is among them when such a property reads it, in [expected] or [actual], and
+    its two values compute differently there once substituted; one nothing reads
+    changes nothing. A render that paints the same settles every other entry
+    (docs/parity.md). *)
