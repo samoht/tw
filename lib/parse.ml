@@ -627,6 +627,35 @@ let split_top_level sep s =
   in
   go 0 0 0 []
 
+(* Tailwind's [isImage] (utils/infer-data-type.ts): every comma-separated part
+   that is no [var()] opens with a [url()], a gradient or an image function, and
+   at least one does. It reads the function name, not the arguments. *)
+let looks_like_image s =
+  let image_fns =
+    [
+      "url(";
+      "linear-gradient(";
+      "radial-gradient(";
+      "conic-gradient(";
+      "repeating-linear-gradient(";
+      "repeating-radial-gradient(";
+      "repeating-conic-gradient(";
+      "element(";
+      "image(";
+      "cross-fade(";
+      "image-set(";
+    ]
+  in
+  let parts = List.map String.trim (split_top_level ',' s) in
+  let images =
+    List.filter (fun p -> not (String.starts_with ~prefix:"var(" p)) parts
+  in
+  images <> []
+  && List.for_all
+       (fun p ->
+         List.exists (fun prefix -> String.starts_with ~prefix p) image_fns)
+       images
+
 (* How a top-level token of one shadow layer reads when its colour is looked
    for: a keyword the colour search passes over, a length (a number with any
    unit, or a math function), a colour, or anything else. *)

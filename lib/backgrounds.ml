@@ -736,6 +736,12 @@ module Handler = struct
           | _ -> (
               match parse_bracket_image inner with
               | Some img -> Ok (Bg_bracket_linear_gradient (inner, img))
+              | None when Parse.looks_like_image inner -> (
+                  (* Tailwind infers the image from the function name, so a
+                     gradient the typed reader refuses is still the image's. *)
+                  match last_resort inner with
+                  | Some raw -> Ok (Bg_bracket_raw_image (inner, raw))
+                  | None -> Error (`Msg ("Unknown bg bracket image: " ^ inner)))
               | None -> (
                   match Color.parse_bracket_color inner with
                   | Some css_color -> Ok (Bg_bracket_color (inner, css_color))
