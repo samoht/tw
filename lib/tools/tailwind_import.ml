@@ -70,12 +70,7 @@ let references_tailwind css =
   let index = Index.v css in
   Index.at_statements index ~name:"@reference"
   |> List.exists (fun (_, (statement : Index.statement)) ->
-      match
-        Cascade.Cursor.try_parse_full_err Css.Stylesheet.read_import_rule
-          (Cascade.Cursor.of_string (String.trim statement.prelude))
-      with
-      | Ok ir -> is_package_url ir.url
-      | Error _ -> false)
+      is_package_url (Text_pass.unquote (String.trim statement.prelude)))
 
 (* [@plugin "@tailwindcss/forms"] resets native form controls in the base layer,
    which is the plugin's default strategy. An options block naming [strategy:
