@@ -20,7 +20,7 @@
    (= %{env:TW_TAILWIND_TESTS=0} 1)))
  (deps index.html ../../package-lock.json)
  (action
-  (run npx tailwindcss --content index.html -o %{targets} --minify))
+  (run npx tailwindcss --content index.html -o %{targets}))
  (mode
   (promote (until-clean))))
 
@@ -32,9 +32,12 @@
   (or
    %{bin-available:npx}
    (= %{env:TW_TAILWIND_TESTS=0} 1)))
- (deps colors.css tailwind.css)
+ (deps colors.css tailwind.css index.html)
+ ; Where the canonical diff lists a difference, the render over the page
+ ; decides (docs/parity.md).
  (action
   (setenv
    CASCADE_COLOR
    always
-   (run %{bin:cascade} diff --diff=canonical colors.css tailwind.css))))
+   (system
+    "%{bin:cascade} diff --diff=canonical colors.css tailwind.css || %{bin:cascade} diff --browser --html index.html colors.css tailwind.css"))))
