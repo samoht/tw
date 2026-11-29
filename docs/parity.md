@@ -81,7 +81,12 @@ and `TW_TAILWIND_TESTS=1`, which turn those skips into failures.
   every class Tailwind accepts must compile the same way in `tw`. A class
   Tailwind has no test for gets one in the `test_<module>.ml` of its utility.
 - **Examples, `examples/*/dune`.** Nine example projects are compiled by both
-  tools and compared canonically.
+  tools and compared canonically; where the diff lists a difference, both
+  sheets are rendered over the example page.
+
+In each of these, the canonical diff only picks what to render. The render
+compares against Tailwind's sheet before lightningcss, which rounds the
+typography plugin's ratios and folds colours.
 - **Rule order, `test/parity/dune`.** Tailwind fixes the order of utilities
   even where the order cannot change the page, and the canonical diff ignores
   such reorders. This check counts how many rules would have to move for `tw`'s
