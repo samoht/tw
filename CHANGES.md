@@ -165,6 +165,12 @@
 - An `@source inline` brace range ending near the largest integer stops,
   where it counted on for ever (#902).
 
+### Command line
+
+- `tw --diff --html PAGE` exits 0 when the page renders the same under both
+  sheets, unless a listed difference is on a property that paints nothing,
+  such as `cursor` or a transition's timing (#918).
+
 ### Variants
 
 - An `aria-[...]` or `data-[...]` variant naming an attribute no selector can
