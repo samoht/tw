@@ -28,7 +28,9 @@ one and `tw` emits nothing, the two are at parity.
 
 A render only sees what it paints. Properties such as `cursor` or a
 transition's timing leave no pixels, so for those the CSS-level comparison
-below is what catches a mistake.
+below is what catches a mistake. A custom property acts through the
+properties that read it: when one of them paints nothing, the two values are
+compared in that property's grammar.
 
 ## The two comparisons
 
@@ -51,7 +53,7 @@ When the two disagree, the table says where the bug is:
 | The browser | The canonical diff | Where to fix it |
 |---|---|---|
 | renders differently | anything | `tw` |
-| renders the same | lists a difference | `cascade` over-reports; file a reproducer there |
+| renders the same | lists a difference | nothing, unless the property paints nothing; an entry the diff could have ruled out is a `cascade` over-report, to file with a reproducer |
 | renders differently | lists nothing | `cascade` under-reports; this is the worse case, since every check that trusts the diff missed it |
 
 ## What runs in `dune runtest`
@@ -84,9 +86,12 @@ and `TW_TAILWIND_TESTS=1`, which turn those skips into failures.
   tools and compared canonically; where the diff lists a difference, both
   sheets are rendered over the example page.
 
-In each of these, the canonical diff only picks what to render. The render
+In each of these, the canonical diff only picks what to render, and a render
+that paints the same settles what it lists, except a difference on a property
+that paints nothing (`Parity_compare.unpainted` names them). The render
 compares against Tailwind's sheet before lightningcss, which rounds the
 typography plugin's ratios and folds colours.
+
 - **Rule order, `test/parity/dune`.** Tailwind fixes the order of utilities
   even where the order cannot change the page, and the canonical diff ignores
   such reorders. This check counts how many rules would have to move for `tw`'s
