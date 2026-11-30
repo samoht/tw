@@ -81,7 +81,7 @@ let input_focus_decls =
       outline
         (Shorthand
            {
-             width = Some (Px 2.);
+             width = Some (Px 2. : Css.border_width);
              style = Some Solid;
              color = Some (hex "#0000");
            });
@@ -96,7 +96,7 @@ let checkbox_focus_decls =
       outline
         (Shorthand
            {
-             width = Some (Px 2.);
+             width = Some (Px 2. : Css.border_width);
              style = Some Solid;
              color = Some (hex "#0000");
            });
@@ -843,14 +843,14 @@ let file_input_base () =
         outline
           (Shorthand
              {
-               width = Some (Px 1.);
+               width = Some (Px 1. : Css.border_width);
                style = Some Solid;
                color = Some (System Button_text);
              });
         outline
           (Shorthand
              {
-               width = Some (Px 1.);
+               width = Some (Px 1. : Css.border_width);
                style = Some Auto;
                color = Some (System Webkit_focus_ring_color);
              });

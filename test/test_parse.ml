@@ -384,9 +384,9 @@ let test_quoted_bracket_stays_inside_the_value () =
   Test_helpers.check_declarations {|font-["My]Font"]|}
     [ {|font-family:"My]Font"|} ];
   Test_helpers.check_declarations {|mask-[url('a]b')]|}
-    [ {|-webkit-mask-image:url(a]b)|}; {|mask-image:url(a]b)|} ];
+    [ {|-webkit-mask-image:url('a]b')|}; {|mask-image:url('a]b')|} ];
   Test_helpers.check_declarations {|list-image-[url('a]b')]|}
-    [ {|list-style-image:url(a]b)|} ];
+    [ {|list-style-image:url('a]b')|} ];
   Test_helpers.check_declarations {|after:content-['a]b']|}
     [ {|--tw-content:"a]b"|}; "content:var(--tw-content)" ];
   round_trips {|shadow-[0_0_0_'a]b']|};

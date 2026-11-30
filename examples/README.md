@@ -1,45 +1,46 @@
 # Examples
 
-These runnable pages demonstrate `tw` and `tw.html`. Each example generates an
-`index.html` page and a stylesheet from the typed utility API; its Dune
-`runtest` alias compares that stylesheet with Tailwind CSS output.
+Each example is an OCaml program that builds a page with `tw.html`. It writes
+`index.html` and the stylesheet the page needs, and its `runtest` alias compares
+that stylesheet with the one Tailwind compiles for the same page.
 
-## Inventory
+- `landing/`: a marketing page with gradients and a call to action.
+- `dashboard/`: a responsive administration layout.
+- `prose/`: article typography in several sizes and colour themes.
+- `forms/`: form controls and their validation states.
+- `colors/`: palette swatches and alpha variants.
+- `layout/`: Flexbox and Grid patterns.
+- `modifiers/`: state, group, peer, `has` and ARIA modifiers.
+- `animations/`: keyframes, transitions and `@starting-style`.
+- `accessibility/`: focus styles, and the contrast and reduced-motion
+  preferences.
 
-- `landing/` — Marketing page with gradients and a call to action.
-- `dashboard/` — Responsive analytics and administration layout.
-- `prose/` — Article typography, size variants, themes, and `not-prose`.
-- `forms/` — Form controls, input states, and validation.
-- `colors/` — Palette swatches, alpha variants, and contrasting text.
-- `layout/` — Flexbox and Grid layout patterns.
-- `modifiers/` — State, group, peer, `has`, and ARIA modifiers.
-- `animations/` — Keyframes, starting styles, and transitions.
-- `accessibility/` — Contrast, reduced-motion, and focus preferences.
-
-The manual page generated from `examples/index.ml` links to and embeds all nine
-examples.
+`index.ml` generates a manual page that links to the nine examples and embeds
+each one.
 
 ## Build
 
 Build the manual and every example:
 
 ```sh
-opam exec -- dune build @examples/default
+dune build @examples/default
 ```
 
-Build one example's generated page and project stylesheet:
+Build the page and the stylesheet of one example:
 
 ```sh
-opam exec -- dune build \
-  _build/default/examples/landing/index.html \
-  _build/default/examples/landing/landing.css
+dune build examples/landing/index.html examples/landing/landing.css
 ```
 
-Run its strict Tailwind parity check (replace `landing` with another inventory
-directory as needed):
+Dune copies both files into `examples/landing/`, where `index.html` opens in a
+browser.
+
+Compare one example with Tailwind, or all of them with `@examples/runtest`:
 
 ```sh
-TW_TAILWIND_TESTS=1 opam exec -- dune build @examples/landing/runtest
+TW_TAILWIND_TESTS=1 dune build @examples/landing/runtest
 ```
 
-Run every example parity check with `@examples/runtest`.
+The comparison needs `npx` and the Tailwind pinned by `npm ci`. Without `npx`
+it is skipped, and `TW_TAILWIND_TESTS=1` turns that skip into a failure.
+[docs/parity.md](../docs/parity.md) describes what it compares.

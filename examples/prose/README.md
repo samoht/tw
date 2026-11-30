@@ -1,23 +1,19 @@
-# Prose Example
+# Prose example
 
-A compact showcase of the Tailwind Typography plugin equivalent implemented in `Tw.Prose`.
+A page styled with `Tw.Prose`, tw's implementation of the Tailwind Typography
+plugin. It shows:
 
-What this demo includes:
-- Base `.prose` container styling with comprehensive child selectors.
-- Size variants: `prose-sm`, `prose-lg`, `prose-xl`, `prose-2xl`.
-- Color themes: `prose-gray`, `prose-slate`.
-- `not-prose` exclusion usage inside a `.prose` container.
+- the base `prose` container;
+- the size variants `prose-sm`, `prose-lg`, `prose-xl` and `prose-2xl`;
+- the colour themes `prose-gray` and `prose-slate`;
+- `not-prose`, which excludes a block inside a `prose` container.
 
-How to build and view:
+Build the page and its stylesheet:
 
-```bash
-# Build and generate prose.html + prose.css
-dune build examples/prose:prose.html examples/prose:prose.css
-
-# Open prose.html in your browser
-open _build/default/examples/prose/prose.html
+```sh
+dune build examples/prose/index.html examples/prose/prose.css
 ```
 
-Notes:
-- This example generates CSS by collecting used Tw classes from the HTML and emitting the required rules (including the descendant rules provided by `Tw.Prose`).
-- Additional prose color themes (`zinc`, `neutral`, `stone`) can be added after implementation.
+Dune copies both files into `examples/prose/`, where `index.html` opens in a
+browser. `main.ml` builds the page with `tw.html`, and the stylesheet holds the
+rules for the utilities the page carries.

@@ -57,8 +57,11 @@ let test_bracket_gradient_alpha_fn () =
   Test_helpers.check_declarations ~minify:false
     "bg-[linear-gradient(to_right,--spacing(4),blue)]"
     [
-      "background-image: linear-gradient(to right, calc(var(--spacing) * 4), \
-       #0000ff)";
+      (* A length with no colour is no colour stop, so no typed reader takes the
+         gradient; Tailwind infers the image from the name and writes the
+         bracket as it stands. *)
+      "background-image: linear-gradient(to right,calc(var(--spacing) * \
+       4),blue)";
     ]
 
 (* Tailwind's colour-mix polyfill applies to a bracket image the way it applies
@@ -76,9 +79,8 @@ let test_bracket_image_mix_polyfill () =
   pair "bg-[linear-gradient(--alpha(red/var(--o)),blue)]"
     ~open_:"linear-gradient(red, #0000ff)"
     ~guarded:("linear-gradient(" ^ mix "red" "var(--o)" ^ ", #0000ff)");
-  (* [currentColor] is cascade's spelling of the keyword outside a mix *)
   pair "bg-[image:linear-gradient(--alpha(currentcolor/50%),blue)]"
-    ~open_:"linear-gradient(currentColor, #0000ff)"
+    ~open_:"linear-gradient(currentcolor, #0000ff)"
     ~guarded:("linear-gradient(" ^ mix "currentcolor" "50%" ^ ", #0000ff)");
   pair "bg-[linear-gradient(color-mix(in_oklab,red_var(--o),transparent),blue)]"
     ~open_:"linear-gradient(red, #0000ff)"

@@ -376,6 +376,11 @@ val shadow_layer : string -> (Cascade.Css.length list * shadow_colour) option
     [None] when a token is neither, or the [#] token is no hex. [s] goes through
     {!decode_underscores} first. *)
 
+val looks_like_image : string -> bool
+(** [looks_like_image s] is Tailwind's [image] data-type inference: every
+    top-level comma-separated part of [s] that is no [var()] opens with [url(],
+    a gradient or an image function, and at least one part does. *)
+
 val split_top_level : char -> string -> string list
 (** [split_top_level sep s] splits [s] on [sep] where no bracket or string is
     open, so a [sep] inside [(...)], [[...]], [{...}], a quoted string or

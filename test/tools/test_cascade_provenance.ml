@@ -28,7 +28,7 @@ let git dir args =
     Filename.quote_command "git"
       ([ "-C"; dir; "-c"; "user.name=t"; "-c"; "user.email=t@t" ] @ args)
   in
-  if Sys.command (cmd ^ " >/dev/null 2>&1") <> 0 then
+  if Sys.command (cmd ^ " >" ^ Filename.null ^ " 2>&1") <> 0 then
     Alcotest.failf "git %s failed" (String.concat " " args)
 
 (* A checkout parked on a commit names no branch. *)

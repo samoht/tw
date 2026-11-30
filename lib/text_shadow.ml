@@ -130,7 +130,7 @@ module Handler = struct
       (length * length * length option * string) list =
     match shape with
     | S_2xs -> [ ((Px 0. : length), Px 1., Some (Px 0.), "#00000026") ]
-    | S_xs -> [ ((Px 0. : length), Px 1., Some (Px 1.), "#00000033") ]
+    | S_xs -> [ ((Px 0. : length), Px 1., Some (Px 1.), "#0003") ]
     | S_sm ->
         [
           ((Px 0. : length), Px 1., Some (Px 0.), "#00000013");

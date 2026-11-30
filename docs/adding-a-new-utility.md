@@ -1,76 +1,66 @@
 # CSS variables in utilities
 
-This doc explains the CSS variable patterns used in Tailwind CSS v4 and how to implement them correctly in OCaml. There are 3 variable constructors (`Var.theme`, `Var.property_default`, `Var.channel`) with 4 usage patterns. Each pattern has specific use cases and constraints.
+A Tailwind v4 utility sets and reads CSS variables in one of four patterns.
+`lib/var.mli` gives three constructors for them, `Var.theme`,
+`Var.property_default` and `Var.channel`. This page describes the patterns,
+how the build turns them into layers, and the mistakes to avoid. The module
+shape of a utility family is in `lib/utility.mli`.
 
-## The Variable Patterns
+## The four patterns
 
-Every CSS variable in our system follows one of these patterns (3 variable constructors, 4 usage patterns):
+**Pattern 1, theme variables.** A design token such as `--text-xl: 1.25rem` or
+`--font-weight-bold: 700`. It is set once in `@layer theme`, under
+`:root, :host`, and utilities read it. Declare it with
+`Var.theme kind name ~order:(group, index)` and set it with `Var.binding`.
 
-### Pattern 1: Theme Variables
-**Purpose**: Design tokens set once in theme layer, referenced by utilities
-**Examples**: `--text-xl: 1.25rem`, `--font-weight-bold: 700`, `--color-blue-500: #3b82f6`
-**Layer**: `@layer theme` in `:root,:host`
-**Usage**: `Var.theme kind name ~order:(group, index)` and set via `Var.binding` once
+**Pattern 2, property-default variables.** A variable with an `@property`
+default that some utilities set and others only read, such as
+`--tw-border-style`, whose default is `solid`. Declare it with
+`Var.property_default kind ~initial name`. A utility that sets it uses
+`Var.binding`. A utility that only reads it uses `Var.reference` and passes
+`~property_rules:(Var.property_rules var)` to `Style.style`. The build then
+emits the `@property` rule at top level and the default in
+`@layer properties`.
 
-### Pattern 2: Property_default Variables
-**Purpose**: Variables with @property defaults that utilities can either SET or REFERENCE
-**Examples**: `--tw-border-style` (default: solid), `--tw-border-opacity` (default: 1)
-**Layer**: `@layer properties` for defaults, `@property` rules at top level
-**Usage**: Use `Var.property_default kind ~initial ~inherits? ~universal? name` (initial is mandatory). Referencing utilities call `Var.reference` and include `~property_rules:(Var.property_rules var)`
+**Pattern 3, channel variables.** Several utilities each set one variable and
+an aggregating declaration reads them all, as `--tw-blur` and
+`--tw-brightness` feed `filter`. Declare each with `Var.channel kind name`. A
+contributing utility sets its channel with `Var.binding`, and the aggregator
+reads each one with `Var.reference_with_fallback`. A channel gets an
+`@property` rule only under `~needs_property:true`.
 
-### Pattern 3: Channel Variables
-**Purpose**: Composition variables where multiple utilities contribute to a single CSS property
-**Examples**: `--tw-translate-x`, `--tw-rotate`, `--tw-scale` (for transforms)
-**Layer**: Set in `@layer utilities` by individual utilities
-**Usage**: Declare with `Var.channel kind name`. Contributing utilities use `Var.binding`; aggregator references the channels (with fallbacks for inline mode)
+**Pattern 4, always-set variables.** A `Var.channel` that every utility of the
+family both sets and reads in the same rule, such as `--tw-font-weight`. There
+is no separate aggregator.
 
-### Pattern 4: Always-set Variables (variant of Pattern 3)
-**Purpose**: Variables that are always set when used
-**Examples**: `--tw-font-weight` in font utilities
-**Layer**: Set in `@layer utilities`
-**Usage**: Uses `Var.channel` like Pattern 3, but every utility both sets and uses the variable (no separate aggregator)
-**Note**: This is technically a usage pattern of `Var.channel`, not a distinct variable type
+To choose, ask these questions in order:
 
-## Choosing the Right Pattern
+1. Is it a design token shared across utilities? Pattern 1.
+2. Does it need a default that some utilities override? Pattern 2.
+3. Do several utilities each contribute a part of one value? Pattern 3.
+4. Otherwise, pattern 4.
 
-Use this decision tree:
-1. **Is it a design token shared across utilities?** -> Pattern 1 (Theme)
-2. **Does it need a default that some utilities override?** -> Pattern 2 (Property_default)
-3. **Do multiple utilities contribute to compose a value?** -> Pattern 3 (Channel)
-4. **Is it always set when used?** -> Pattern 4 (Always-set)
+## The `Var` functions
 
-## Key Building Blocks
+- `Var.binding var value` is a pair `(declaration, reference)`. The
+  declaration sets the variable and the reference reads it.
+- `Var.reference var` is a reference with no declaration. It takes a
+  `property_default` variable only, whose `@property` default stands in for the
+  value.
+- `Var.reference_with_fallback var value` is a reference to a theme or channel
+  variable with an explicit fallback.
+- `Var.property_rule var` is `Some rule` when the variable has `@property`
+  metadata. `Var.property_rules` is the same for a `property_default`, with
+  `Css.empty` for `None`, ready to pass as `~property_rules`.
 
-- `Var.theme`: defines a Theme variable (design token) with explicit `~order`
-- `Var.property_default`: defines a Utility variable with typed @property defaults
-- `Var.channel`: defines a Utility composition variable, with @property only
-  under `~needs_property:true`
-
-- `Var.binding`: creates both declaration and reference (Patterns 1, 3, 4)
-  - Returns `(declaration, var_ref)` tuple
-  - Declaration sets the variable
-  - Reference uses it
-
-- `Var.reference`: creates only reference without declaration (Pattern 2)
-  - For `property_default` variables only - uses built-in @property default
-
-- `Var.reference_with_fallback`: creates reference with explicit fallback (Pattern 3)
-  - Use for `channel` variables when you need a fallback value
-  - Signature: `Var.reference_with_fallback var fallback_value`
-
-- `Var.property_rule`: generates @property rule (Patterns 2 and 3)
-  - Returns `Some rule` if variable has property metadata
-  - Pass to `Style.style ~property_rules` to generate @property
-  - `Var.property_rules` is the same thing for a `property_default`, already
-    defaulted to `Css.empty`
-
-## Pattern Examples
+## Examples
 
 `Style.style` takes declarations only. The class name lives in the module's
 `Handler`, which maps a variant to its class through `to_class` and back through
-`of_class`; `lib/utility.mli` shows the whole shape.
+`of_class`.
 
-### Pattern 1: Theme Variables (Typography)
+### Pattern 1: theme variables
+
 ```ocaml
 (* Define theme variables with explicit ordering *)
 let text_xl_size_var = Var.theme Css.Length "text-xl" ~order:(6, 8)
@@ -89,7 +79,8 @@ let text_xl =
   ]
 ```
 
-### Pattern 2: Property_default Variables (Borders)
+### Pattern 2: property-default variables
+
 ```ocaml
 (* Variable with @property default *)
 let border_style_var =
@@ -109,7 +100,8 @@ let border =
   ]
 ```
 
-### Pattern 3: Channel Variables (Transforms)
+### Pattern 3: channel variables
+
 ```ocaml
 (* Individual channel variables *)
 let translate_x_var = Var.channel Css.Length "tw-translate-x"
@@ -140,7 +132,8 @@ let transform_all =
   ]
 ```
 
-### Pattern 4: Always-set Variables (Font Weight)
+### Pattern 4: always-set variables
+
 ```ocaml
 (* Variable always set when used *)
 let font_weight_var = Var.channel Css.Font_weight "tw-font-weight"
@@ -163,109 +156,48 @@ let font_thin =
 
 ## Layer assembly
 
-- `theme_layer_of` scans used styles, extracts custom declarations (from `Var.theme`), adds a small set of default vars (font families), and emits them under `@layer theme` in `:root,:host` with a stable order.
+`lib/build.ml` assembles the layers, and `lib/build.mli` documents the result.
 
-  **Variable Ordering**: the `~order:(group, index)` pair travels with a theme
-  variable and every declaration made from it. The group buckets the family in
-  the order Tailwind emits its `@theme` block (1 font families, 3 spacing, 5
-  container widths, 6 font sizes, 7 animations, 8 blurs, 9 defaults) and the
-  index places the token inside its group. A build collects this metadata into a
-  local immutable index; constructing a variable does not mutate process-global
-  state. Read the neighbours of the token you are adding rather than guessing a
-  group.
+- `theme_layer_of` scans the styles in use, extracts the declarations made from
+  `Var.theme` variables, adds the font families the base layer reads, and
+  emits them under `@layer theme` in `:root, :host`.
+- `properties_layer` emits `@layer properties`. It holds a single `@supports`
+  block that gives each registered variable its default on
+  `*, ::before, ::after, ::backdrop`. The `@property` rules follow the layers.
+  They are the rules utilities pass as `~property_rules`, plus one for each
+  variable a utility sets whose constructor asked for it.
+- `base_layer` wraps the Preflight rules in `@layer base` and adds the
+  `@supports` rule for the placeholder colour.
+- `@layer components` is empty by default, and utilities render to
+  `@layer utilities`.
 
-- `properties_layer` generates exact typed `@property` rules from variables used by a style and emits an `@layer properties` containing a single `@supports(...) { ... }` block with default custom-property values targeting `*, :before, :after, ::backdrop`. Use explicit `property_rules` only when one utility deliberately publishes a wider group than its declarations reference; pass the matching `Var.metadata` values to `Style.style` with them.
-- `base_layer` wraps Preflight rules under `@layer base` and applies the placeholder support shim.
-- Components is left empty by default; utilities render to `@layer utilities`.
-- When minifying, consecutive empty layers are merged into a single declaration, e.g., `@layer components,utilities;` to match Tailwind output.
+A rule's place in `@layer utilities` comes from a `(priority, suborder)` pair,
+so utilities that conflict resolve in Tailwind's order.
 
-All four live in `lib/build.ml`; `lib/build.mli` documents the assembled result.
-
-**Rule Ordering and Conflict Groups**:
-Cascade position comes from a `(priority, suborder)` pair, so utilities that
-conflict resolve in Tailwind's order:
-
-- **Priority**: `Utility.S.priority` groups a whole family (all padding utilities
-  share one). `lib/utility.mli` lists the bands.
-- **Suborder**: `Utility.S.suborder` orders variants inside the family. It is a
-  plain function on the module's variant type, as in `box_sizing.ml`'s
+- `Utility.S.priority` groups a whole family, so all padding utilities share
+  one. `lib/utility.mli` lists the bands.
+- `Utility.S.suborder` orders variants inside the family. It is a plain
+  function on the module's variant type, as in `box_sizing.ml`'s
   `let suborder = function Border -> 0 | Content -> 1`.
-- **Lookup**: `Rule.ordered_outputs` pairs each rule with the pair of the
-  utility that built it, modifiers and all, and `Sort.compare_indexed_rules`
-  sorts on it with the source index as a stable tiebreaker.
-- **Variants**: a rule carrying a modifier prefix does not sort on the pair at
-  all until every variant key it holds has tied; `Sort.compare_indexed_rules`
-  reads `variant_orders` first, and `lib/sort.mli` describes the key.
+- `Rule.ordered_outputs` pairs each rule with the pair of the utility that
+  built it, and `Sort.compare_indexed_rules` sorts on it with the source index
+  as a stable tiebreaker.
+- A rule carrying a variant sorts on its variant keys first, and on the pair
+  only once those have tied. `lib/sort.mli` describes the key.
 
-**CSS Minification Considerations**:
-- Minification is cascade's; `Css.Selector.to_string ~minify:true` is what tw calls
-- Descendant combinators must survive it (`.prose :where()`, not `.prose:where()`),
-  because the space before `:where()`, `:not()` and friends is significant
-- Test with `--minify` to ensure selector specificity isn't altered
-
-## Applying the Patterns to New Utilities
-
-### Step 1: Choose Your Pattern
-
-Ask yourself these questions in order:
-1. **Is it a design token?** (font size, color, spacing) -> Pattern 1 (Theme)
-2. **Does it have a default that some utilities override?** (border-style: solid) -> Pattern 2 (Property_default)
-3. **Do multiple utilities contribute parts?** (transforms, filters) -> Pattern 3 (Channel)
-4. **Otherwise** -> Pattern 4 (Always-set)
-
-### Step 2: Implement According to Pattern
-
-**Pattern 1 (Theme)**:
-- Use `Var.theme kind name ~order:(group, index)`
-- Set value once with `Var.binding`
-- Reference in utilities with `Var` constructor
-
-**Pattern 2 (Property_default)**:
-- Use `Var.property_default kind ~initial name`
-- Setting utilities: `Var.binding`
-- Referencing utilities: `Var.reference` with `~property_rules`
-
-**Pattern 3 (Channel)**:
-- Use `Var.channel kind name`
-- Contributing utilities: `Var.binding` to set channel
-- Aggregator: `Var.reference_with_fallback` to compose
-
-**Pattern 4 (Always-set)**:
-- Use `Var.channel kind name`
-- Always use `Var.binding` to set and reference
-
-### Step 3: Let Build Handle Layers
-
-`lib/build.ml` automatically:
-- Collects Pattern 1 variables into `@layer theme`
-- Generates `@layer properties` for Pattern 2 defaults
-- Emits `@property` rules when needed
-- Places utilities in `@layer utilities`
-
-## Reference implementations
-
-- Typography font sizes: `lib/typography.ml` (Theme variables with `Var.theme`)
-- Typography font weight: `lib/typography.ml` (@property registration pattern)
-- Borders pattern: `lib/borders.ml` (setting vs referencing utilities)
-- Shadow utilities: `lib/effects.ml` (using `Var.reference_with_fallback`)
-- Layer assembly: `lib/build.ml` (`theme_layer_of`, `properties_layer`)
-- Module shape for a utility family: `lib/utility.mli`
+`Build.indexed_rules` and `Build.compare_rules` are exposed so that a test can
+run the comparator on the rules it really sees, as `test/test_sort.ml` does.
 
 ## Debugging a utility
 
-To debug CSS generation issues, use the tw CLI tool. The commands below call `tw`
-directly; from a checkout without it on `PATH`, prefix them with `dune exec --`.
+The commands below call `tw` directly. From a checkout without it on `PATH`,
+prefix them with `dune exec --`.
 
 <!-- $MDX skip -->
 ```sh
-# Generate CSS for a class without the base layer (useful for test comparisons)
-tw -s <class> --variables
-
-# Include the base layer
-tw -s <class> --variables --base
-
-# Test with minification (critical for finding selector issues)
-tw -s <class> --variables --minify
+tw -s <class> --variables            # layers and variables, no base layer
+tw -s <class> --variables --base     # with the base layer
+tw -s <class> --variables --minify   # minified
 ```
 
 A style utility sets its variable and reads it back in the same rule:
@@ -285,119 +217,34 @@ $ tw -s border-none --variables
 }
 ```
 
-Minified, which is where a selector bug shows up:
+A selector bug shows up in the minified sheet:
 
 ```sh
 $ tw -s border-none --variables --minify
 @layer theme,components,utilities;@layer theme;@layer components;@layer utilities{.border-none{--tw-border-style:none;border-style:none}}
 ```
 
-## Quick Templates for Each Pattern
-
-### Pattern 1: Theme Variable Template
-```ocaml
-(* Define theme token with explicit order *)
-let my_size_var =
-  Var.theme Css.Length "my-size" ~order:(4, 900)
-
-(* Set value once in theme *)
-let size_def, size_var = Var.binding my_size_var (Rem 2.5)
-
-(* Reference in utility *)
-let my_utility =
-  Style.style [
-    size_def;  (* Include definition *)
-    width (Var size_var);
-    height (Var size_var)
-  ]
-```
-
-### Pattern 2: Property_default Template
-```ocaml
-(* Variable with @property default *)
-let my_content_var =
-  Var.property_default Css.Content ~initial:(String "") "tw-my-content"
-
-(* Setting utility *)
-let my_setter value =
-  let decl, var_ref = Var.binding my_content_var value in
-  Style.style [ decl; content (Var var_ref) ]
-
-(* Referencing utility with @property *)
-let my_referencer =
-  let var_ref = Var.reference my_content_var in
-  Style.style ~property_rules:(Var.property_rules my_content_var) [
-    content (Var var_ref)
-  ]
-```
-
-### Pattern 3: Channel Template
-```ocaml
-(* Channel variables for composition *)
-let channel_blur_var = Var.channel Css.Length "tw-channel-blur"
-let channel_hue_var = Var.channel Css.Angle "tw-channel-hue"
-
-(* Contributing utilities *)
-let set_channel_blur value =
-  let decl, _ = Var.binding channel_blur_var value in
-  Style.style [ decl ]
-
-(* Aggregator utility - use reference_with_fallback for channels *)
-let aggregate =
-  let blur_ref = Var.reference_with_fallback channel_blur_var Zero in
-  let hue_ref = Var.reference_with_fallback channel_hue_var (Deg 0.) in
-  Style.style [
-    filter (List [ Blur (Var blur_ref); Hue_rotate (Var hue_ref) ])
-  ]
-```
-
-### Pattern 4: Always-set Template
-```ocaml
-(* Variable always set when used *)
-let my_value_var =
-  Var.channel Css.Length "tw-my-value"
-
-(* Every utility sets and uses *)
-let my_small =
-  let decl, var_ref = Var.binding my_value_var (Px 10.) in
-  Style.style [ decl; padding [ Var var_ref ] ]
-
-let my_large =
-  let decl, var_ref = Var.binding my_value_var (Px 40.) in
-  Style.style [ decl; padding [ Var var_ref ] ]
-```
-
 ## Pitfalls
-
-### Rule order
-
-A family's `suborder` orders its variants, so a parent selector such as
-`.prose` sorts before its children, such as `.prose :where(p)`. The cascade
-depends on that order. `Build.indexed_rules` and `Build.compare_rules` are
-exposed so a test can run the comparator on the rules it really sees, as
-`test/test_sort.ml` does.
 
 ### Minified selectors
 
 `.prose :where(p)` and `.prose:where(p)` select different elements, so a
 descendant combinator keeps its space when minified. Selector printing is
-cascade's (`Selector.to_string ~minify:true`), and a selector the minifier
-breaks is fixed there rather than rewritten in tw. Check a new utility with
-`--minify` too.
+cascade's (`Css.Selector.to_string ~minify:true`), and a selector the minifier
+breaks is fixed there. Check a new utility with `--minify` too.
 
 ### Variables are typed, never strings
 
-A `var(...)` reference comes from a typed `Var` made by `Var.theme`,
-`Var.channel` or `Var.property_default`. It is never a string literal or an
-assembled token string, as in `Css.custom_property "--tw-shadow"
-"var(--tw-shadow-color)"` or `box_shadow (Raw "var(--tw-shadow)")`. A string
-hides the dependency from the build, which then cannot resolve the variable or
-place it in a layer.
+A `var(...)` reference comes from a typed `Var` made by one of the three
+constructors. It is never a string literal or an assembled token string, as in
+`Css.custom_property "--tw-shadow" "var(--tw-shadow-color)"` or
+`box_shadow (Raw "var(--tw-shadow)")`. A string hides the dependency from the
+build, which then cannot resolve the variable or place it in a layer.
 
-A variable whose value holds a stop list or a token stream, such as Tailwind
-v4's `--tw-gradient-stops`, still gets a typed kind. `lib/gradients.ml`
-declares it `Var.property_default Gradient_stop ~universal:true`, which
-registers `syntax: "*"` while the OCaml value stays typed.
+A variable whose value holds a stop list or a token stream, such as
+`--tw-gradient-stops`, still gets a typed kind. `lib/gradients.ml` declares it
+`Var.property_default Gradient_stop ~universal:true`, which registers
+`syntax: "*"` while the OCaml value stays typed.
 
 When a value cannot be expressed, extend the type. Every cascade value type
 carries a `Var` constructor holding a typed variable reference:
@@ -419,15 +266,14 @@ The constructor is always named `Var`, never `Var_list` or `Var_composition`.
 Only a border style utility (`border-solid`, `border-dashed`) sets
 `--tw-border-style`. A width utility (`border`, `border-2`) reads it through
 `Var.reference border_style_var` and never sets it. The same split holds in
-every family: the style utility defines the variable and the width or size
-utility consumes it.
+every family: the style utility sets the variable and the width or size
+utility reads it.
 
-### `~property_rules` only where `@property` is needed
+### `~property_rules` only on a utility that reads
 
 `~property_rules` makes a utility emit an `@property` rule and its default in
-`@layer properties`, so it goes only to a utility whose variable needs that
-registration. A style utility that only sets its variable, such as
-`border-none`, takes none.
+`@layer properties`. A utility that only sets a `property_default` variable,
+such as `border-none`, takes none, as the output above shows.
 
 ### `@property` syntax for an enumerated value
 
@@ -435,14 +281,17 @@ A variable holding an enumerated value registers with `syntax: "*"`, as
 Tailwind does, never with an enumerated syntax such as `"solid" | "dashed"`.
 `Css.Border_style` gives `"*"` by itself. For a kind whose typed syntax is
 narrower, pass `~universal:true` to `Var.property_default`, as the shadow
-variables in `lib/effects.ml` do. The OCaml value stays typed.
+variables in `lib/effects.ml` do.
 
 ### Theme variable order
 
-The `~order:(group, index)` pair on a theme variable's definition sets its place
-in `@layer theme`, and the build reads it from the declaration's metadata.
-Equal pairs are allowed: the build breaks a tie by the active theme's
-declaration order, so one request cannot affect another.
+The `~order:(group, index)` pair on a theme variable sets its place in
+`@layer theme`. The group buckets the family in the order Tailwind emits its
+`@theme` block, and the index places the token inside the group. Match the
+neighbours of the token you are adding. The pair travels with the variable and
+its declarations, so constructing a variable changes no global state. Equal
+pairs are allowed. The build breaks such a tie by the order of the project's
+`@theme` where it declares both tokens, and by name otherwise.
 
 ### Empty fallbacks
 
@@ -450,3 +299,13 @@ The `font-variant-numeric` variables are read with a trailing comma,
 `var(--tw-ordinal,)`, as Tailwind v4 writes them. Pass `~fallback:Css.Empty` to
 `Var.binding`, or use `Var.reference_with_empty_fallback` where there is
 nothing to bind.
+
+## Reference implementations
+
+- Theme variables: the font sizes in `lib/typography.ml`.
+- A channel registered with `@property`: the font weight in
+  `lib/typography.ml`.
+- Setting and reading utilities of one variable: `lib/borders.ml`.
+- `Var.reference_with_fallback`: the shadow colours in `lib/effects.ml`.
+- Layer assembly: `theme_layer_of` and `properties_layer` in `lib/build.ml`.
+- The module shape of a utility family: `lib/utility.mli`.

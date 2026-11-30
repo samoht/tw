@@ -29,9 +29,7 @@ let box_resets () =
   let open Selector in
   [
     rule
-      ~selector:
-        (Selector.list
-           [ Selector.universal; After Double; Before Double; Backdrop ])
+      ~selector:(Selector.list [ Selector.universal; After; Before; Backdrop ])
       [
         box_sizing Border_box;
         border ~width:Zero ~style:Solid ();
@@ -256,7 +254,12 @@ let list_resets () =
             ])
       [
         list_style
-          (Shorthand { type_ = Some None; position = None; image = Some None });
+          (Shorthand
+             {
+               type_ = Some (None : list_style_type);
+               position = None;
+               image = Some (None : list_style_image);
+             });
       ];
   ]
 

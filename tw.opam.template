@@ -1,0 +1,3 @@
+pin-depends: [
+  [ "cascade.1.3.0" "git+https://github.com/samoht/cascade.git#f4448a44fb34c6a4c2a24bc0a80c1e549d3eec61" ]
+]

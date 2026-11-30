@@ -510,14 +510,14 @@ let test_arbitrary_shadow_colour_opacity () =
     [
       "--tw-shadow-alpha:50%";
       "--tw-shadow:0 0 8px var(--tw-shadow-color,oklab(from oklch(50%.2 250) l \
-       a b/.5))";
+       a b/50%))";
       composes_box_shadow;
     ];
   Test_helpers.check_declarations "inset-shadow-[0_0_8px_oklch(50%_0.2_250)]/50"
     [
       "--tw-inset-shadow-alpha:50%";
       "--tw-inset-shadow:inset 0 0 8px var(--tw-inset-shadow-color,oklab(from \
-       oklch(50%.2 250) l a b/.5))";
+       oklch(50%.2 250) l a b/50%))";
       composes_box_shadow;
     ];
   Test_helpers.check_declarations "shadow-[0_0_8px_#f00]/[var(--x)]"
@@ -622,7 +622,7 @@ let test_palette_colour_opacity_var () =
     ];
   Test_helpers.check_declarations ~minify:false "shadow-current/[var(--o)]"
     [
-      "--tw-shadow-color: currentColor";
+      "--tw-shadow-color: currentcolor";
       "--tw-shadow-color: " ^ mixed "currentcolor" "--tw-shadow-alpha";
     ];
   Test_helpers.check_declarations ~minify:false "shadow-[color:var(--c)]/(--o)"
@@ -975,7 +975,7 @@ let test_project_shadow_trailing_var_colour () =
       "--tw-shadow-alpha:50%";
       "--tw-shadow:0 1px 2px var(--tw-shadow-color,var(--card-shadow))";
       "--tw-shadow:0 1px 2px var(--tw-shadow-color,oklab(from \
-       var(--card-shadow) l a b/.5))";
+       var(--card-shadow) l a b/50%))";
       composes_box_shadow;
     ];
   Test_helpers.check_declarations ~theme "inset-shadow-lip/50"
@@ -983,7 +983,7 @@ let test_project_shadow_trailing_var_colour () =
       "--tw-inset-shadow-alpha:50%";
       "--tw-inset-shadow:inset 0 1px var(--tw-inset-shadow-color,var(--lip))";
       "--tw-inset-shadow:inset 0 1px var(--tw-inset-shadow-color,oklab(from \
-       var(--lip) l a b/.5))";
+       var(--lip) l a b/50%))";
       composes_box_shadow;
     ]
 
@@ -1013,7 +1013,7 @@ let test_shadow_list_alpha_guards () =
       (Astring.String.is_infix ~affix (sheet cls))
   in
   has "shadow-stack/50"
-    {|.shadow-stack\/50{--tw-shadow-alpha:50%;--tw-shadow:0 1px 2px var(--tw-shadow-color,currentcolor),0 2px var(--tw-shadow-color,var(--c))}@supports(color:lab(from red l a b)){.shadow-stack\/50{--tw-shadow:0 1px 2px var(--tw-shadow-color,currentcolor),0 2px var(--tw-shadow-color,oklab(from var(--c) l a b/.5))}@supports(color:color-mix(in lab,red,red)){.shadow-stack\/50{--tw-shadow:0 1px 2px var(--tw-shadow-color,color-mix(in oklab,currentcolor 50%,transparent)),0 2px var(--tw-shadow-color,oklab(from var(--c) l a b/.5))}}}|};
+    {|.shadow-stack\/50{--tw-shadow-alpha:50%;--tw-shadow:0 1px 2px var(--tw-shadow-color,currentcolor),0 2px var(--tw-shadow-color,var(--c))}@supports(color:lab(from red l a b)){.shadow-stack\/50{--tw-shadow:0 1px 2px var(--tw-shadow-color,currentcolor),0 2px var(--tw-shadow-color,oklab(from var(--c) l a b/50%))}@supports(color:color-mix(in lab,red,red)){.shadow-stack\/50{--tw-shadow:0 1px 2px var(--tw-shadow-color,color-mix(in oklab,currentcolor 50%,transparent)),0 2px var(--tw-shadow-color,oklab(from var(--c) l a b/50%))}}}|};
   Test_helpers.check_declarations "shadow-[0_1px_2px_red,0_2px_var(--c)]/50"
     [
       "--tw-shadow-alpha:50%";
@@ -1021,7 +1021,7 @@ let test_shadow_list_alpha_guards () =
        var(--tw-shadow-color,var(--c))";
       "--tw-shadow:0 1px 2px var(--tw-shadow-color,oklab(62.79553606%.22486306 \
        .1258463/.5)),0 2px var(--tw-shadow-color,oklab(from var(--c) l a \
-       b/.5))";
+       b/50%))";
       composes_box_shadow;
     ];
   Test_helpers.check_declarations "shadow-lg/[var(--o)]"

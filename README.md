@@ -50,16 +50,22 @@ To try `tw` on a project, compare its output with Tailwind's:
 <!-- $MDX skip -->
 ```sh
 tw -i src/app.css --diff
-tw -i src/app.css --diff --html=public/index.html
+tw -i src/app.css public/index.html --diff --html=public/index.html
 ```
 
 `--diff` compiles the project with both tools and compares the two stylesheets
 with [cascade](https://github.com/samoht/cascade), which reports differences by
-rule and declaration rather than by bytes. With `--html`, it also renders a page
-under both stylesheets in headless Chromium and compares the pixels. This needs
-the reference compiler at exactly version 4.3.3: `tw` looks for
+rule and declaration rather than by bytes. It exits 1 when they differ.
+
+With `--html`, it also renders a page under both stylesheets in headless
+Chromium and compares the pixels. The page must carry every class compared, so
+the second command scans the page alone. A page that renders the same settles
+the differences listed, and the command then exits 0, unless one of them is on
+a property that paints nothing, such as `cursor` or a transition.
+
+Both need the reference compiler at exactly version 4.3.3. `tw` looks for
 `node_modules/.bin/tailwindcss` in the project, then `tailwindcss` on the
-`PATH`, then `npx`. The ordinary build does not need any of them.
+`PATH`, then `npx`. The ordinary build needs none of them.
 
 A few smaller commands are useful while writing styles:
 
@@ -180,8 +186,9 @@ dune build
 dune runtest      # includes the examples in this README
 ```
 
-The parity tests need the pinned Tailwind from `npm ci`. Adding a utility is
-described in [docs/adding-a-new-utility.md](docs/adding-a-new-utility.md).
+The tests that compare with Tailwind are skipped when no Tailwind 4.3.3 is
+found. Adding a utility is described in
+[docs/adding-a-new-utility.md](docs/adding-a-new-utility.md).
 
 ## Licence
 

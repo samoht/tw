@@ -71,7 +71,7 @@ let stroke_width_rejects_ocaml_literals () =
 let bracket_named_color () =
   let emits decl cls = Test_helpers.check_declarations cls [ decl ] in
   emits "stroke:rebeccapurple" "stroke-[rebeccapurple]";
-  emits "stroke:currentColor" "stroke-[currentColor]";
+  emits "stroke:currentcolor" "stroke-[currentColor]";
   (* the modifier mixes into the colour the bracket named, not into black *)
   Test_helpers.check_declarations ~minify:false "stroke-[rebeccapurple]/50"
     [ "stroke: color-mix(in oklab, rebeccapurple 50%, transparent)" ];

@@ -88,11 +88,36 @@ let nest_on_ampersand ~classes sel =
   | Some arms -> Cascade.Selector.list (List.map arm arms)
   | None -> arm sel
 
+(* A rule that is the bare [&] lends its declarations to the applying rule as
+   they stand, inside a [@media] or [@supports] as well, the way Tailwind
+   inlines them. Wrapped in [&{...}] they would be lost under a pseudo-element:
+   CSS Nesting 1 sec. 4.1 lets [&] represent no pseudo-element, so
+   [.x::before{&{...}}] matches nothing. *)
+let rec inline_bare_nesting stmt =
+  match Css.as_rule stmt with
+  | Some (Cascade.Selector.Nesting, decls, _) -> Css.declarations decls
+  | Some _ -> stmt
+  | None -> (
+      match Css.as_supports stmt with
+      | Some (condition, body) ->
+          Css.supports ~condition (List.map inline_bare_nesting body)
+      | None -> (
+          match Css.as_media stmt with
+          | Some (condition, body) ->
+              Css.media ~condition (List.map inline_bare_nesting body)
+          | None -> stmt))
+
 let render_nested_utilities ~classes stmts =
   stmts
   |> Css.map (fun sel decls ->
       Css.rule ~selector:(nest_on_ampersand ~classes sel) decls)
-  |> Statements.merge_same_selector |> Css.v |> Css.to_string ~minify:true
+  |> Statements.merge_same_selector
+  |> List.map (fun stmt ->
+      let stmt = inline_bare_nesting stmt in
+      let text = Css.to_string ~minify:true (Css.v [ stmt ]) in
+      (* The text runs into whatever the applying rule holds next. *)
+      if Css.as_declarations stmt <> None then text ^ ";" else text)
+  |> String.concat ""
 
 (* What goes to the top of the sheet rather than under the [&] that applied the
    utilities: a rule naming no class, which is the [:root] block declaring the

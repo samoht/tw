@@ -627,6 +627,35 @@ let split_top_level sep s =
   in
   go 0 0 0 []
 
+(* Tailwind's [isImage] (utils/infer-data-type.ts): every comma-separated part
+   that is no [var()] opens with a [url()], a gradient or an image function, and
+   at least one does. It reads the function name, not the arguments. *)
+let looks_like_image s =
+  let image_fns =
+    [
+      "url(";
+      "linear-gradient(";
+      "radial-gradient(";
+      "conic-gradient(";
+      "repeating-linear-gradient(";
+      "repeating-radial-gradient(";
+      "repeating-conic-gradient(";
+      "element(";
+      "image(";
+      "cross-fade(";
+      "image-set(";
+    ]
+  in
+  let parts = List.map String.trim (split_top_level ',' s) in
+  let images =
+    List.filter (fun p -> not (String.starts_with ~prefix:"var(" p)) parts
+  in
+  images <> []
+  && List.for_all
+       (fun p ->
+         List.exists (fun prefix -> String.starts_with ~prefix p) image_fns)
+       images
+
 (* How a top-level token of one shadow layer reads when its colour is looked
    for: a keyword the colour search passes over, a length (a number with any
    unit, or a math function), a colour, or anything else. *)
@@ -837,7 +866,9 @@ let length_percentage_of_length (l : Cascade.Css.length) :
   | Max_content | Min_content | Webkit_max_content | Webkit_min_content
   | Webkit_fit_content | Moz_max_content | Moz_min_content | Moz_fit_content
   | From_font | Hairline | Thin | Medium | Thick | Stretch | Minmax _
-  | Calc_size _ | Anchor_size _ | Anchor _ | Attr _ ->
+  | Calc_size _ | Anchor_size _ | Anchor _ | Attr _ | Webkit_fill_available
+  | Moz_available | Rex _ | Rcap _ | Rch _ | Dvi _ | Dvb _ | Lvi _ | Lvb _
+  | Svi _ | Svb _ ->
       None
 
 let arbitrary_length_percentage s =

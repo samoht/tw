@@ -5,7 +5,7 @@ open Tw_tools.Author_css
 
 let nested ~classes s =
   Cascade.Selector.to_string ~minify:true
-    (nest_on_ampersand ~classes (Cascade.Selector.of_string s))
+    (nest_on_ampersand ~classes (Cascade.Selector.v s))
 
 let test_nest_on_ampersand () =
   check string "class escaped as a hex code point" "&"
@@ -43,8 +43,21 @@ let test_drop_directives () =
     (drop_directives
        "@tailwind utilities;\n@theme { --x: 1 }\n.a { color: red }\n")
 
+(* A utility with no variant lends its declarations as they stand. Nested as
+   [&{...}] they would match nothing under a pseudo-element, where [&] cannot
+   stand (CSS Nesting 1 sec. 4.1), so [.x::before{@apply absolute}] lost its
+   declaration. *)
+let test_nested_utilities_bare () =
+  let body names = fst (nested_utilities ~theme:Tw.Scheme.default names) in
+  check string "a bare utility" "position:absolute;" (body [ "absolute" ]);
+  check string "a variant stays nested"
+    "@media(hover:hover){&:hover{position:absolute}}"
+    (body [ "hover:absolute" ])
+
 let tests =
   [
+    test_case "nested utilities without a variant are bare" `Quick
+      test_nested_utilities_bare;
     test_case "nest on ampersand" `Quick test_nest_on_ampersand;
     test_case "nest on ampersand keeps nested mentions" `Quick
       test_nest_on_ampersand_keeps_nested_mentions;

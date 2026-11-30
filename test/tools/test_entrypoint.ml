@@ -73,7 +73,7 @@ let test_authored_color_mix_fallbacks () =
       (fun () -> splice_into_entrypoint ~theme ~path (Cascade.Css.v []))
   in
   check string "fallback immediately precedes each guarded authored value"
-    "@layer theme{:root,:host{--color-brand:oklch(63.7%.237 \
+    "@layer theme{:root,:host{--color-brand:oklch(63.7%0.237 \
      25.331);--color-gray-700:oklch(37.3%.034 \
      259.733)}}.article{--prose-color:var(--color-brand);--marker-color:#fb2c3640}@supports(color:color-mix(in \
      lab,red,red)){.article{--marker-color:color-mix(in \
@@ -505,6 +505,10 @@ let cases =
          "@property --my-x { syntax: \"<length>\"; inherits: false; \
           initial-value: 0px; } .a { --my-x: 2px; }");
     case "plugin-typography"
+      ~why:
+        "tw writes the plugin's ratios to seven decimals as Tailwind does, and \
+         lightningcss rounds them to six figures, which moves a heading by a \
+         fraction of a pixel"
       (fenced "@plugin \"@tailwindcss/typography\"; .btn { @apply prose; }");
     case "config-js"
       ~files:

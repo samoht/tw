@@ -48,6 +48,35 @@ let test_browser_reports_a_changed_declaration () =
                  && String.equal d.second "32px")
                report.differences))
 
+(* The properties of [expected] against [actual] that a render cannot settle. *)
+let unpainted expected actual =
+  Tw_tools.Parity_compare.unpainted ~expected ~actual
+    (Tw_tools.Parity_compare.diff ~mode:`Canonical expected actual)
+
+(* docs/parity.md: a render only sees what it paints, so a changed [cursor] or
+   transition timing stays a difference where a changed colour does not. *)
+let test_unpainted_names_what_paints_nothing () =
+  check (list string) "the pointer and the timing"
+    [ "cursor"; "transition-duration" ]
+    (unpainted ".a{color:red;cursor:pointer;transition-duration:.1s}"
+       ".a{color:blue;cursor:default;transition-duration:.2s}");
+  check (list string) "a colour is the render's to judge" []
+    (unpainted ".a{color:red}" ".a{color:blue}")
+
+(* A custom property acts through what reads it: one only [color] reads is the
+   render's, one a [transition-duration] reads is judged by that property's
+   grammar once it substitutes, and one nothing reads changes nothing. *)
+let test_unpainted_follows_custom_properties () =
+  check (list string) "read by a colour" []
+    (unpainted ".a{--c:red;color:var(--c)}" ".a{--c:blue;color:var(--c)}");
+  check (list string) "a different timing" [ "--d" ]
+    (unpainted ".a{--d:1s;transition-duration:var(--d,3s)}"
+       ".a{--d:2s;transition-duration:var(--d,3s)}");
+  check (list string) "one timing spelled twice" []
+    (unpainted ".a{--d:1s;transition-duration:var(--d)}"
+       ".a{--d:1000ms;transition-duration:var(--d)}");
+  check (list string) "read by nothing" [] (unpainted ".a{--x:1}" ".a{--x:2}")
+
 let suite =
   ( "parity_compare",
     [
@@ -55,6 +84,10 @@ let suite =
         test_uncovered_names_what_the_page_lacks;
       test_case "browser refuses an uncovered class" `Quick
         test_browser_refuses_an_uncovered_class;
+      test_case "unpainted names what paints nothing" `Quick
+        test_unpainted_names_what_paints_nothing;
+      test_case "unpainted follows custom properties" `Quick
+        test_unpainted_follows_custom_properties;
       test_case "browser reports a changed declaration" `Slow
         test_browser_reports_a_changed_declaration;
     ] )

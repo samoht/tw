@@ -599,7 +599,8 @@ module Handler = struct
     | Pos, Bracket s -> (
         match read Rotate All s with
         | Some (`Angle a) -> style [ Css.rotate (Angle a) ]
-        | Some (`Axis (x, y, z, a)) -> style [ Css.rotate (Axis (x, y, z, a)) ]
+        | Some (`Axis (x, y, z, a)) ->
+            style [ Css.rotate (Axis (Num x, Num y, Num z, a)) ]
         | Some (`Raw v) -> opaque_style "rotate" v
         | _ -> style [])
     | _, (Step _ | Full | Pixel | Fraction _) -> style []
@@ -750,14 +751,14 @@ module Handler = struct
     | Top_left -> XY (Zero, Zero)
     | Top_right -> XY (Pct 100., Zero)
 
-  let perspective_origin_of : position -> Css.perspective_origin = function
-    | Bottom -> Css.Bottom
+  let perspective_origin_of : position -> Css.position_value = function
+    | Bottom -> Bottom
     | Bottom_left -> XY (Zero, Pct 100.)
     | Bottom_right -> XY (Pct 100., Pct 100.)
-    | Center -> Css.Center
+    | Center -> Center
     | Left -> Single Zero
     | Right -> Single (Pct 100.)
-    | Top -> Css.Top
+    | Top -> Top
     | Top_left -> XY (Zero, Zero)
     | Top_right -> XY (Pct 100., Zero)
 
@@ -768,7 +769,7 @@ module Handler = struct
     match Scheme.theme_value theme name with
     | Some value_str ->
         let decl = Css.custom_property ~layer:"theme" ("--" ^ name) value_str in
-        let ref : Css.perspective_origin =
+        let ref : Css.position_value =
           Var (Var.theme_ref name ~default ~default_css)
         in
         let perspective_ref : Css.length =

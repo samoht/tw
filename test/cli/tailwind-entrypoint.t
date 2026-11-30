@@ -70,7 +70,7 @@ stub tw's own output must come back with nothing to report:
   > EOF
 
   $ tw --minify --input-css decl.css decl.html > expected.css
-  $ grep -c '\.line-t{border-color:red}' expected.css
+  $ grep -c '\.line-t{[^}]*border-color:red}' expected.css
   1
   $ TW_STUB_CSS="$PWD/expected.css" tw --diff --input-css decl.css decl.html
   ✓ No differences found

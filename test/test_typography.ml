@@ -633,13 +633,11 @@ let test_text_bracket_alpha_var () =
    arbitrary-value decoder, which leaves the [_] of a [url()] alone. *)
 let test_bracket_url_underscore () =
   check_declarations "list-image-[url('a_b.png')]"
-    [ "list-style-image:url(a_b.png)" ];
+    [ "list-style-image:url('a_b.png')" ];
   check_declarations "list-image-[url(a_b.png)]"
     [ "list-style-image:url(a_b.png)" ];
-  (* Tailwind writes this one [url('a_b.png')]. The quoting is cascade's
-     canonical spelling of the same URL; the underscore is the point. *)
   check_declarations "content-[url('a_b.png')]"
-    [ "--tw-content:url(a_b.png)"; "content:var(--tw-content)" ]
+    [ "--tw-content:url('a_b.png')"; "content:var(--tw-content)" ]
 
 (* CSS Fonts 4 sec. 6.4: a feature setting is a quoted four-character tag with
    an optional integer / on / off, so the docs' [<value>] placeholder is not
@@ -725,7 +723,7 @@ let test_font_bracket_family_quoted () =
   (* one layer of quotes, which minified prints as a bare two-word family *)
   check_declarations {|font-["arial_rounded"]|} [ "font-family:arial rounded" ];
   (* The whole declaration: never double-quoted. *)
-  check_declarations {|font-["liga"_0x10]|} [ {|font-family:"liga" 0x10|} ]
+  check_declarations {|font-["liga"_0x10]|} [ {|font-family:"liga"0x10|} ]
 
 (* A comma-separated bracket family list ([font-[Papyrus,fantasy]]) is a
    fallback stack, not one literal name: each comma segment is its own

@@ -262,7 +262,10 @@ let tailwindcss_version cmd =
     if Sys.command (cmd ^ args ^ temp_file) = 0 then first_line temp_file
     else None
   in
-  match probe (" -i " ^ Filename.quote entrypoint ^ " -o - 2>/dev/null > ") with
+  match
+    probe
+      (" -i " ^ Filename.quote entrypoint ^ " -o - 2>" ^ Filename.null ^ " > ")
+  with
   | Some line -> (line, false)
   | None -> (
       match probe " --help 2>&1 | head -1 > " with
@@ -609,9 +612,10 @@ let generate_entrypoint ?(minify = true) entry =
   in
   let start_time = Stats.start_timer () in
   let status =
-    Fmt.kstr Sys.command "%s -i %s -o %s%s 2>/dev/null" cmd
-      (Filename.quote entry) (Filename.quote out)
+    Fmt.kstr Sys.command "%s -i %s -o %s%s 2>%s" cmd (Filename.quote entry)
+      (Filename.quote out)
       (if minify then " --minify" else "")
+      Filename.null
   in
   Stats.record_call (Unix.gettimeofday () -. start_time);
   if status <> 0 then

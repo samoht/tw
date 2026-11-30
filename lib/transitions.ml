@@ -334,7 +334,7 @@ module Handler = struct
     style [ Css.transition_behavior Allow_discrete ]
 
   let duration n =
-    let duration_val = Css.Ms (float_of_int n) in
+    let duration_val : Css.duration = Ms (float_of_int n) in
     let tw_duration_decl = Var.set tw_duration_var duration_val in
     let property_rules = property_rules_of tw_duration_var in
     style ~property_rules
@@ -606,7 +606,8 @@ module Handler = struct
       Option.map (fun f -> `Duration (unit f)) (float_of_string_opt num)
     in
     let typed =
-      if String.ends_with ~suffix:"ms" inner then timed "ms" (fun f -> Css.Ms f)
+      if String.ends_with ~suffix:"ms" inner then
+        timed "ms" (fun f : Css.duration -> Ms f)
       else if String.ends_with ~suffix:"s" inner then
         timed "s" (fun f -> Css.S f)
       else None

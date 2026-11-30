@@ -348,13 +348,13 @@ let quote_value value =
    and pull the pieces [parse_data_expr] hands back out of it. *)
 let data_attribute_of_bracket bracket =
   match Css.Selector.of_string bracket with
-  | Css.Selector.Attribute (_, Css.Selector.Data name, m, flag) ->
+  | Ok (Css.Selector.Attribute (_, Css.Selector.Data name, m, flag)) ->
       (* The reader takes an escaped code point the constructor refuses, so the
          name is checked here, where a class can still be rejected, rather than
          when its rule is built. *)
       ignore (Css.Selector.attribute ?flag ("data-" ^ name) m);
       ("data-" ^ name, m, flag)
-  | _ -> invalid_arg ("not a data attribute: " ^ bracket)
+  | Ok _ | Error _ -> invalid_arg ("not a data attribute: " ^ bracket)
 
 (* Parse a [data-[...]] bracket body (the interior text, no brackets) into an
    attribute name, match operator and optional case-sensitivity flag. Tailwind
@@ -453,9 +453,7 @@ let bracket_media_condition inner =
     let cond =
       String.trim (Parse.decode_underscores (String.sub inner 6 (n - 6)))
     in
-    match Css.Media.of_string_strict cond with
-    | media -> Some media
-    | exception Cascade.Cursor.Parse_error _ -> None
+    Result.to_option (Css.Media.of_string_strict cond)
   else None
 
 (* An at-rule in brackets is a variant too: [[@supports(display:grid)]],
@@ -541,6 +539,13 @@ let supports_property_test cond =
           )
       else None
 
+(* Authored condition text, read by the grammar; the modifier parser has
+   validated it, so a condition that does not read is a bug, raised. *)
+let read_supports_condition cond =
+  match Css.Supports.of_string (space_supports_keywords cond) with
+  | Ok condition -> condition
+  | Error e -> invalid_arg (Cascade.Error.to_string e)
+
 let normalize_supports_condition condition_str =
   let cond = Parse.decode_underscores condition_str in
   if
@@ -556,7 +561,7 @@ let normalize_supports_condition condition_str =
   then
     (* Already parenthesised, so it is the condition the author wrote; only the
        real grammar reader can make sense of arbitrary authored text. *)
-    Css.Supports.of_string (space_supports_keywords cond)
+    read_supports_condition cond
   else
     match supports_property_test cond with
     | Some (prop, value) ->
@@ -566,7 +571,7 @@ let normalize_supports_condition condition_str =
         (* A negation, a function such as [selector(...)] or
            [font-format(opentype)], or a condition joined with [and]/[or]; again
            arbitrary authored text, so the real grammar reader parses it. *)
-        Css.Supports.of_string (space_supports_keywords cond)
+        read_supports_condition cond
     | None ->
         (* Bare property name: backdrop-filter tests against var(--tw), the same
            expansion as the bare custom property above. A lone identifier is not
@@ -1040,13 +1045,12 @@ let bracket_supports_condition content =
       String.trim (Parse.decode_underscores (String.sub content 9 (n - 9)))
     in
     match Css.Supports.of_string cond with
-    | Css.Supports.And _ | Css.Supports.Or _
-    | Css.Supports.Not (Css.Supports.And _ | Css.Supports.Or _) ->
+    | Ok
+        ( Css.Supports.And _ | Css.Supports.Or _
+        | Css.Supports.Not (Css.Supports.And _ | Css.Supports.Or _) ) ->
         None
-    | condition -> Some condition
-    | exception (Cascade.Cursor.Parse_error _ | Invalid_argument _ | Failure _)
-      ->
-        None
+    | Ok condition -> Some condition
+    | Error _ -> None
   else None
 
 let is_valid_not_bracket_content content =

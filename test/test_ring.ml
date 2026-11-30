@@ -100,7 +100,7 @@ let test_ring_colour_opacity_var () =
   in
   let family var prefix =
     mixed var (prefix ^ "-red-500/(--o)") "#fb2c36" "var(--color-red-500)";
-    mixed var (prefix ^ "-current/[var(--o)]") "currentColor" "currentcolor";
+    mixed var (prefix ^ "-current/[var(--o)]") "currentcolor" "currentcolor";
     mixed var (prefix ^ "-[var(--c)]/(--o)") "var(--c)" "var(--c)";
     mixed var (prefix ^ "-[color:var(--c)]/[var(--o)]") "var(--c)" "var(--c)"
   in

@@ -934,6 +934,26 @@ let test_extra_keeps_plain_order () =
   check bool "table is emitted" true (table >= 0);
   check bool "flex before table" true (flex < table)
 
+(* Tailwind keeps the last of a rule's identical declarations, so a declared
+   utility that writes [position: relative] again after its nested rule writes
+   it once, after that rule, and still sorts where the utility does. *)
+let test_extra_keeps_the_last_declaration () =
+  let statements =
+    match
+      Css.of_string
+        ".line-y{position:relative}.line-y::before{color:red}.line-y{position:relative}"
+    with
+    | Ok parse -> Css.statements parse.Css.stylesheet
+    | Error _ -> Alcotest.fail "the fixture does not parse"
+  in
+  let config = { Tw.Build.base = false; forms = None; layers = false } in
+  let css =
+    Tw.Build.to_css ~config ~extra:[ ("line-y", (4, 2), statements) ] []
+  in
+  check string "the declaration after the nested rule"
+    ".line-y:before{color:red}.line-y{position:relative}"
+    (Css.to_string ~minify:true css)
+
 let test_style_rules_props () =
   (* A style with both props and rules places the props after the rules. *)
   let open Css in
@@ -1345,6 +1365,8 @@ let tests =
     test_case "theme tokens stripped at every depth" `Quick
       test_theme_tokens_stripped_at_every_depth;
     test_case "theme token rename keys" `Quick test_theme_token_rename_keys;
+    test_case "extra keeps the last declaration" `Quick
+      test_extra_keeps_the_last_declaration;
   ]
 
 let suite = ("build", tests)

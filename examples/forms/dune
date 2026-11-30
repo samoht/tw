@@ -24,17 +24,7 @@
    (= %{env:TW_TAILWIND_TESTS=0} 1)))
  (deps index.html input.css ../../package-lock.json)
  (action
-  (run
-   npx
-   tailwindcss
-   -i
-   input.css
-   --content
-   index.html
-   -o
-   %{targets}
-   --minify
-   --optimize))
+  (run npx tailwindcss -i input.css --content index.html -o %{targets}))
  (mode
   (promote (until-clean))))
 
@@ -46,9 +36,12 @@
   (or
    %{bin-available:npx}
    (= %{env:TW_TAILWIND_TESTS=0} 1)))
- (deps forms.css tailwind.css)
+ (deps forms.css tailwind.css index.html)
+ ; Where the canonical diff lists a difference, the render over the page
+ ; decides, but not for a property that paints nothing (docs/parity.md).
  (action
   (setenv
    CASCADE_COLOR
    always
-   (run %{bin:cascade} diff --diff=canonical tailwind.css forms.css))))
+   (system
+    "%{bin:cascade} diff --diff=canonical tailwind.css forms.css || (%{exe:../../test/parity/unpainted_check.exe} tailwind.css forms.css && %{bin:cascade} diff --browser --html index.html tailwind.css forms.css)"))))

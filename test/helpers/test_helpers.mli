@@ -28,6 +28,10 @@ val tailwind_css : ?forms:bool -> string list -> string
     same classes. Goes through {!require_tailwind_cli}, so it skips the test
     when the CLI is unavailable and fails it under [TW_TAILWIND_TESTS=1]. *)
 
+val tailwind_reference_css : ?forms:bool -> string list -> string
+(** [tailwind_reference_css classnames] is the same sheet before lightningcss
+    minifies it, the reference a render compares against. *)
+
 val declarations_of_class :
   ?theme:Tw.Scheme.t -> ?minify:bool -> string -> string list
 (** [declarations_of_class cls] is what [cls] writes on an element carrying it,
@@ -115,7 +119,9 @@ val check_ordering_matches :
     difference in what the utilities emit: a wrong value, a dropped or surplus
     declaration, a rule that is not there. That is most of what the callers
     named "... suborder matches Tailwind" are relying on, and it is worth
-    having; only the ordering half of the name is unearned.
+    having; only the ordering half of the name is unearned. A listed difference
+    passes when a render of the classes paints the same, unless it is on a
+    property {!Tw_tools.Parity_compare.unpainted} names.
 
     {!check_class_order} reads positions back and does check order, for the
     classes it is given. The whole-sheet answer is {!sheet_order_gap}, which the
@@ -310,6 +316,17 @@ val rendering_report :
     absent and fails there under [TW_BROWSER_TESTS=1]; [TW_BROWSER_TESTS=0] opts
     out. With both present, a run that renders nothing fails. The page and the
     two sheets are kept under [tmp/browser/]. *)
+
+val paints_the_same :
+  test_name:string ->
+  classnames:string list ->
+  tailwind:string ->
+  tw:string ->
+  bool
+(** [paints_the_same ~test_name ~classnames ~tailwind ~tw] is [true] when the
+    two sheets render [classnames] to the same pixels, as {!rendering_report}
+    measures it. A comparison whose canonical diff lists a difference passes
+    when this holds: the diff picks what to render, the browser decides. *)
 
 val check_rendering_matches :
   ?forms:bool -> ?inner:string -> test_name:string -> Tw.t list -> unit
