@@ -186,6 +186,39 @@ let test_space_bracket_lengths () =
       "-space-y-[foo:3px]";
     ]
 
+(* Tailwind's space-x and space-y write 0 for both margins when the step is
+   zero: [--spacing(0)], [--spacing(-0)], or a bracket that reads as a unitless
+   or length zero. A percentage or a calc() keeps the reverse calc. The calc is
+   not 0 in general: --tw-space-y-reverse is syntax "*", so [1 + 2px] makes
+   [calc(0px * var(--tw-space-y-reverse))] 2px. *)
+let test_space_zero_step () =
+  let zero cls start end_ reverse =
+    Test_helpers.check_declarations ~minify:false cls
+      [ reverse ^ ": 0"; start ^ ": 0"; end_ ^ ": 0" ]
+  in
+  let x cls =
+    zero cls "margin-inline-start" "margin-inline-end" "--tw-space-x-reverse"
+  in
+  let y cls =
+    zero cls "margin-block-start" "margin-block-end" "--tw-space-y-reverse"
+  in
+  x "space-x-0";
+  x "-space-x-0";
+  y "space-y-0";
+  y "-space-y-0";
+  y "space-y-[0]";
+  y "space-y-[0px]";
+  y "space-y-[0rem]";
+  List.iter Test_helpers.check_class_matches_tailwind
+    [
+      "space-x-0";
+      "-space-y-0";
+      "space-y-[0]";
+      "-space-x-[0em]";
+      "space-y-[0%]";
+      "space-y-[calc(0px)]";
+    ]
+
 (* A bracket that opens with a var() and goes on past it is no custom property
    reference: Tailwind writes it as it stands. *)
 let test_var_prefixed_bracket () =
@@ -201,6 +234,7 @@ let tests =
   [
     Alcotest.test_case "var-prefixed bracket" `Quick test_var_prefixed_bracket;
     test_case "space bracket lengths" `Quick test_space_bracket_lengths;
+    test_case "space zero step" `Quick test_space_zero_step;
     test_case "typed constructors: negative size" `Quick typed_negative;
     test_case "data-type hint before the length reader" `Quick
       test_data_type_hint_before_the_length_reader;
