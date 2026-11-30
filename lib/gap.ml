@@ -117,6 +117,18 @@ module Handler = struct
     let end_expr = Css.Calc.(mul base one_minus_reverse) in
     ((Css.Calc start_expr : Css.length), (Css.Calc end_expr : Css.length))
 
+  (* Tailwind writes 0 for both margins of a zero step instead of the reverse
+     calc, which is not 0 in general: the reverse variable is syntax "*", and [1
+     + 2px] makes [calc(0px * var(--tw-space-y-reverse))] 2px. A bracket zero
+     reads as [Zero] when unitless and as a [Dimension] with a length unit; [0%]
+     and [calc(0px)] are neither, and Tailwind keeps their calc. *)
+  let is_zero_step : Css.length -> bool = function
+    | Zero -> true
+    | Dimension { value; _ } -> value = 0.0
+    | _ -> false
+
+  let zero_margins : Css.length * Css.length = (Zero, Zero)
+
   let space_x ?theme n =
     (* [Float.sign_bit] (not [n < 0.0]) so negative zero keeps its sign: the
        class [-space-x-0] must render [.-space-x-0], distinct from [.space-x-0],
@@ -136,7 +148,8 @@ module Handler = struct
     in
     let reverse_var_name = Css.var_name reverse_ref in
     let margin_start, margin_end =
-      space_margin_calcs ~spacing_len ~reverse_var_name
+      if abs_n = 0.0 then zero_margins
+      else space_margin_calcs ~spacing_len ~reverse_var_name
     in
     let property_rules =
       [ Var.property_rule space_x_reverse_var ] |> List.filter_map Fun.id
@@ -201,7 +214,8 @@ module Handler = struct
     in
     let reverse_var_name = Css.var_name reverse_ref in
     let margin_start, margin_end =
-      space_margin_calcs ~spacing_len ~reverse_var_name
+      if abs_n = 0.0 then zero_margins
+      else space_margin_calcs ~spacing_len ~reverse_var_name
     in
     let property_rules =
       [ Var.property_rule space_y_reverse_var ] |> List.filter_map Fun.id
@@ -217,7 +231,16 @@ module Handler = struct
     in
     style ~rules:(Some [ rule ]) ~property_rules:(Css.concat property_rules) []
 
-  let space_arb_x (len : Css.length) class_name =
+  let arb_margins ~zero (len : Css.length) reverse_var_name =
+    if zero then zero_margins
+    else
+      ( (Calc Calc.(mul (length len) (var reverse_var_name)) : Css.length),
+        (Calc
+           Calc.(
+             mul (length len) (nested (sub (float 1.0) (var reverse_var_name))))
+          : Css.length) )
+
+  let space_arb_x ~zero (len : Css.length) class_name =
     let selector =
       Css.Selector.(where [ class_ class_name >> not [ Last_child ] ])
     in
@@ -225,14 +248,7 @@ module Handler = struct
       Var.binding space_x_reverse_var (Css.Num 0.0)
     in
     let reverse_var_name = Css.var_name reverse_ref in
-    let margin_start : Css.length =
-      Calc Calc.(mul (length len) (var reverse_var_name))
-    in
-    let margin_end : Css.length =
-      Calc
-        Calc.(
-          mul (length len) (nested (sub (float 1.0) (var reverse_var_name))))
-    in
+    let margin_start, margin_end = arb_margins ~zero len reverse_var_name in
     let property_rules =
       [ Var.property_rule space_x_reverse_var ] |> List.filter_map Fun.id
     in
@@ -246,7 +262,7 @@ module Handler = struct
     in
     style ~rules:(Some [ rule ]) ~property_rules:(Css.concat property_rules) []
 
-  let space_arb_y (len : Css.length) class_name =
+  let space_arb_y ~zero (len : Css.length) class_name =
     let selector =
       Css.Selector.(where [ class_ class_name >> not [ Last_child ] ])
     in
@@ -254,14 +270,7 @@ module Handler = struct
       Var.binding space_y_reverse_var (Css.Num 0.0)
     in
     let reverse_var_name = Css.var_name reverse_ref in
-    let margin_start : Css.length =
-      Calc Calc.(mul (length len) (var reverse_var_name))
-    in
-    let margin_end : Css.length =
-      Calc
-        Calc.(
-          mul (length len) (nested (sub (float 1.0) (var reverse_var_name))))
-    in
+    let margin_start, margin_end = arb_margins ~zero len reverse_var_name in
     let property_rules =
       [ Var.property_rule space_y_reverse_var ] |> List.filter_map Fun.id
     in
@@ -340,14 +349,15 @@ module Handler = struct
         match axis with `X -> space_x n | `Y -> space_y n)
     | Space_arb { negative; axis; value; raw } -> (
         let class_name = space_arb_class ~negative axis raw in
+        let zero = is_zero_step value in
         let value : Css.length =
           if negative then
             Calc (Calc.mul (Calc.length value) (Calc.float (-1.)))
           else value
         in
         match axis with
-        | `X -> space_arb_x value class_name
-        | `Y -> space_arb_y value class_name)
+        | `X -> space_arb_x ~zero value class_name
+        | `Y -> space_arb_y ~zero value class_name)
     | Space_x_reverse -> space_x_reverse_style ()
     | Space_y_reverse -> space_y_reverse_style ()
 
