@@ -170,6 +170,8 @@
 - `tw --diff --html PAGE` exits 0 when the page renders the same under both
   sheets, unless a listed difference is on a property that paints nothing,
   such as `cursor` or a transition's timing (#918).
+- On Windows, `tw --diff` and `tw --tailwind` run the Tailwind CLI, which
+  failed for want of `/dev/null` (#995).
 
 ### Variants
 

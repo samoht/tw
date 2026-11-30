@@ -1,5 +1,5 @@
 let run_line cmd =
-  match Unix.open_process_in (cmd ^ " 2>/dev/null") with
+  match Unix.open_process_in (cmd ^ " 2>" ^ Filename.null) with
   | exception Unix.Unix_error _ -> None
   | ic -> (
       let line =
