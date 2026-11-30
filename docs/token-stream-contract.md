@@ -12,9 +12,9 @@ the browser would have kept.
 
 `Parse.opaque_declaration` is how a family holds such a value. It skips the
 typed grammar and keeps the component stream the author wrote, so a family need
-not model a value it cannot read. The one thing it refuses is a value that
-would end the declaration or swallow what follows it, and Tailwind emits
-nothing for those too, so the two agree.
+not model a value it cannot read. It refuses only a value that would end the
+declaration or swallow what follows it. Tailwind emits nothing for those
+either.
 
 ## Reading a family off the CLI
 
@@ -34,8 +34,7 @@ unrelated reason and reads as a false refusal.
 
 Scanning a file is the weaker probe: Tailwind's extractor declines some class
 spellings before any utility is consulted, and a class it declines is not a
-class Tailwind refuses. `--diff` over a file compares strings, and
-`--diff-mode=canonical` is ignored there; only `-s` honours it.
+class Tailwind refuses.
 
 ## Reading a value off the CLI
 
@@ -50,9 +49,9 @@ Four families differ that way, and tw is right in each.
 minified; `stroke-2` and `stroke-[1.5]` write `2` and `1.5` against `2px` and
 `1.5px`; `text-[length:12]` writes `font-size: 12` against `12px`; and
 `decoration-[10%]` writes `text-decoration-thickness: 10%` against `.1em`. tw
-writes the minified spelling in all four, `--diff` finds no difference because
-it minifies both sides, and the corpus agrees. Minify both sheets before
-calling one of these a divergence, or what you report is the minifier's.
+writes the minified spelling in all four, and `--diff` finds no difference
+because it minifies both sides. Minify both sheets before calling one of these
+a divergence, or what you report is the minifier's.
 
 ## What routes a bracket
 
@@ -97,11 +96,17 @@ it and the residual stays. `decoration-[calc(1+2)]` is the same residual on
 ## Family longhands
 
 For each family, the table gives the longhand the CLI writes a bracket into
-when none of the family's readers takes it, read off `@apply` against
-tailwindcss v4.3.3. Five value shapes probe a family. They are a bare
-identifier (`foo`), a colour keyword (`red`), a dashed identifier (`--c`), a
-unitless `calc(1+2)`, and a `url()` with a word after it (`url(x.png)_center`);
-a length such as `10px` is a sixth. To check a family, run the shapes through
+when none of the family's readers takes it. It was read off `@apply` against
+tailwindcss v4.3.3. Six value shapes probe a family:
+
+- a bare identifier, `foo`;
+- a colour keyword, `red`;
+- a dashed identifier, `--c`;
+- a unitless `calc(1+2)`;
+- a `url()` with a word after it, `url(x.png)_center`;
+- a length, `10px`.
+
+To check a family, run the shapes through
 `tw --single=... --variables --no-base` and count the declarations tw emits.
 
 | family | longhand Tailwind falls through to |
@@ -259,11 +264,12 @@ a length such as `10px` is a sixth. To check a family, run the shapes through
 
 Three rows are not a fall-through to one longhand. `mask-radial-at-[...]`,
 `col-span-[...]` and `row-span-[...]` write custom properties or a shorthand, so
-read the CLI directly before changing them. And `font-[...]` falls through to
-two: a value opening with `var()`, a number, a value holding math, and one with
-a comma piece that opens with a digit are a `font-weight` beside
-`--tw-font-weight`, so `font-[10px]` is a weight where `font-[foo]` is a
-family.
+read the CLI directly before changing them.
+
+`font-[...]` falls through to two longhands. Four shapes are a `font-weight`
+beside `--tw-font-weight`: a value opening with `var()`, a number, a value
+holding math, and a value with a comma piece that opens with a digit. So
+`font-[10px]` is a weight where `font-[foo]` is a family.
 
 ## Token streams and hints
 
@@ -277,12 +283,12 @@ The hint comes off in two places and nowhere else.
 `Parse.arbitrary_declaration_value` peels it for a family falling through to a
 token stream, so such a family passes the whole bracket and gets the value
 back. `Parse.value_after_hint` peels it for a family whose reader is typed, so
-the value stays typed where a last resort would not keep it. The sizing,
-padding, margin, gap, inset and scroll families call it, as do `rounded-[...]`,
-`outline-offset-[...]` and the four colour families in `lib/color.ml`.
-`Parse.data_type_hint` is the same scan on its own, for a family that routes on
-which hint was written. Peeling in the family and passing the remainder peels
-twice, and `mask-[bogus:foo:2em]` is where that shows.
+the value stays typed where a last resort would not keep it.
+`grep -l value_after_hint lib/*.ml` names its callers, the sizing and spacing
+families among them. `Parse.data_type_hint` is the same scan on its own, for a
+family that routes on which hint was written. Peeling in the family and
+passing the remainder peels twice, and `mask-[bogus:foo:2em]` is where that
+shows.
 
 A family that writes one longhand takes any hint, so `w-[foo:10px]` is a width
 and `accent-[foo:red]` an accent colour. A family that writes several routes on
@@ -337,6 +343,8 @@ contract.
   is not a length or a `var()`. Tailwind writes the value inside the margin
   pair's `calc()`, and cascade's `length` has no case that keeps tokens it
   cannot read.
+- `font-stretch-[...]` refuses every bracket. Tailwind writes the value into
+  `font-stretch`.
 
 Two mask readings are wrong in a way this contract does not reach, because
 their readers accept the bracket. `mask-[30%_50%,70%_50%]` is a `mask-size` to
