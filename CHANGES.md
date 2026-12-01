@@ -1,4 +1,4 @@
-## Unreleased
+## 1.3.0 (30/11/2026)
 
 ### Breaking changes
 
