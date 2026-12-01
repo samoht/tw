@@ -56,6 +56,10 @@
   or `var()`, as Tailwind does: `-space-x-[3px]` writes
   `calc(calc(3px * -1) * var(--tw-space-x-reverse))` where tw refused the
   class (#952).
+- A zero `space-x` or `space-y` step, `space-y-0`, `-space-x-0` or a bracket
+  such as `space-y-[0px]`, writes `0` for both margins, as Tailwind does,
+  where tw wrote a `calc()` that a token-stream `--tw-space-*-reverse` could
+  turn into a non-zero margin (#996).
 - A bracket opening with a data-type hint the family does not know writes only
   the value after the hint, as Tailwind does: `transition-[foo:color]` sets
   `transition-property: color`, not `foo:color`. This holds for `transition-`,
