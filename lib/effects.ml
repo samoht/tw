@@ -1354,7 +1354,8 @@ module Handler = struct
 
   (* A shadeless colour (white, black, a theme name) takes no shade suffix. *)
   let color_shade c s =
-    Color.pp c ^ if Color.is_shadeless c then "" else "-" ^ string_of_int s
+    Color.color_to_string c
+    ^ if Color.is_shadeless c then "" else "-" ^ string_of_int s
 
   let to_class = function
     | Shadow_none -> "shadow-none"

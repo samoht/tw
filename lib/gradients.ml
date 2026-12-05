@@ -102,8 +102,8 @@ module Handler = struct
         let color_class : Color_source.t -> string = function
           | Color_source.Palette (color, shade, opacity) ->
               let base =
-                if Color.is_shadeless color then Color.pp color
-                else Color.pp color ^ "-" ^ string_of_int shade
+                if Color.is_shadeless color then Color.color_to_string color
+                else Color.color_to_string color ^ "-" ^ string_of_int shade
               in
               base ^ opacity_class opacity
           | Color_source.Plain (source, opacity) ->

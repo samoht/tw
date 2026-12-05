@@ -99,8 +99,8 @@ module Handler = struct
   let to_class (t : t) =
     match t with
     | Bg (color, shade) ->
-        if Color.is_shadeless color then "bg-" ^ Color.pp color
-        else "bg-" ^ Color.pp color ^ "-" ^ string_of_int shade
+        if Color.is_shadeless color then "bg-" ^ Color.color_to_string color
+        else "bg-" ^ Color.color_to_string color ^ "-" ^ string_of_int shade
     | Bg_origin_border -> "bg-origin-border"
     | Bg_origin_padding -> "bg-origin-padding"
     | Bg_origin_content -> "bg-origin-content"
@@ -165,8 +165,8 @@ module Handler = struct
     | Bg_transparent -> "bg-transparent"
     | Bg_opacity (color, shade, opacity) ->
         let base =
-          if Color.is_shadeless color then "bg-" ^ Color.pp color
-          else "bg-" ^ Color.pp color ^ "-" ^ string_of_int shade
+          if Color.is_shadeless color then "bg-" ^ Color.color_to_string color
+          else "bg-" ^ Color.color_to_string color ^ "-" ^ string_of_int shade
         in
         base ^ Color.opacity_suffix opacity
     | Bg_position_bracket (v, _) | Bg_position_raw (v, _) ->

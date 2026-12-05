@@ -848,12 +848,12 @@ module Handler = struct
     | Ring_width w -> "ring-" ^ string_of_int w
     | Ring_inset -> "ring-inset"
     | Ring_color (color, shade) ->
-        if Color.is_shadeless color then "ring-" ^ Color.pp color
-        else "ring-" ^ Color.pp color ^ "-" ^ string_of_int shade
+        if Color.is_shadeless color then "ring-" ^ Color.color_to_string color
+        else "ring-" ^ Color.color_to_string color ^ "-" ^ string_of_int shade
     | Ring_color_opacity (color, shade, opacity) ->
         let base =
-          if Color.is_shadeless color then "ring-" ^ Color.pp color
-          else "ring-" ^ Color.pp color ^ "-" ^ string_of_int shade
+          if Color.is_shadeless color then "ring-" ^ Color.color_to_string color
+          else "ring-" ^ Color.color_to_string color ^ "-" ^ string_of_int shade
         in
         base ^ "/" ^ Color.pp_opacity opacity
     | Ring_keyword_opacity (_, spelling, opacity) ->
@@ -877,12 +877,20 @@ module Handler = struct
     | Ring_offset_width n -> "ring-offset-" ^ string_of_int n
     | Ring_offset_bracket_length l -> "ring-offset-[" ^ l ^ "]"
     | Ring_offset_color (color, shade) ->
-        if Color.is_shadeless color then "ring-offset-" ^ Color.pp color
-        else "ring-offset-" ^ Color.pp color ^ "-" ^ string_of_int shade
+        if Color.is_shadeless color then
+          "ring-offset-" ^ Color.color_to_string color
+        else
+          "ring-offset-"
+          ^ Color.color_to_string color
+          ^ "-" ^ string_of_int shade
     | Ring_offset_color_opacity (color, shade, opacity) ->
         let base =
-          if Color.is_shadeless color then "ring-offset-" ^ Color.pp color
-          else "ring-offset-" ^ Color.pp color ^ "-" ^ string_of_int shade
+          if Color.is_shadeless color then
+            "ring-offset-" ^ Color.color_to_string color
+          else
+            "ring-offset-"
+            ^ Color.color_to_string color
+            ^ "-" ^ string_of_int shade
         in
         base ^ "/" ^ Color.pp_opacity opacity
     | Ring_offset_keyword_opacity (_, spelling, opacity) ->
@@ -904,12 +912,20 @@ module Handler = struct
     | Ring_offset_raw (spelling, _, opacity) ->
         "ring-offset-[" ^ spelling ^ "]" ^ Color.opacity_suffix opacity
     | Inset_ring_color (color, shade) ->
-        if Color.is_shadeless color then "inset-ring-" ^ Color.pp color
-        else "inset-ring-" ^ Color.pp color ^ "-" ^ string_of_int shade
+        if Color.is_shadeless color then
+          "inset-ring-" ^ Color.color_to_string color
+        else
+          "inset-ring-"
+          ^ Color.color_to_string color
+          ^ "-" ^ string_of_int shade
     | Inset_ring_color_opacity (color, shade, opacity) ->
         let base =
-          if Color.is_shadeless color then "inset-ring-" ^ Color.pp color
-          else "inset-ring-" ^ Color.pp color ^ "-" ^ string_of_int shade
+          if Color.is_shadeless color then
+            "inset-ring-" ^ Color.color_to_string color
+          else
+            "inset-ring-"
+            ^ Color.color_to_string color
+            ^ "-" ^ string_of_int shade
         in
         base ^ "/" ^ Color.pp_opacity opacity
     | Inset_ring_keyword_opacity (_, spelling, opacity) ->
