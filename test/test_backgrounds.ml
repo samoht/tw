@@ -342,6 +342,32 @@ let test_var_prefixed_bracket () =
       "bg-size-[var(--a),foo]";
     ]
 
+(* A colour given as a CSS value (a [var()] or an [rgb()]) prints the class a
+   page carries, which reads back to the same utility, whichever colour family
+   prints it. *)
+let test_value_colors_round_trip () =
+  let var = Tw.Color.Css (Tw.Css.Var (Tw.Css.var_ref "s1")) in
+  let rgb = Tw.rgb 10 20 30 in
+  List.iter
+    (fun u ->
+      let cls = Tw.pp u in
+      match Tw.of_string cls with
+      | Error (`Msg m) -> Alcotest.failf "%s does not read back: %s" cls m
+      | Ok u' -> Alcotest.(check string) "class round-trips" cls (Tw.pp u'))
+    (List.concat_map
+       (fun c ->
+         [
+           Tw.bg c;
+           Tw.text c;
+           Tw.border_color c;
+           Tw.ring_color c;
+           Tw.ring_offset_color c;
+           Tw.from_color c;
+           Tw.via_color c;
+           Tw.to_color c;
+         ])
+       [ var; rgb ])
+
 let tests =
   [
     Alcotest.test_case "var-prefixed bracket" `Quick test_var_prefixed_bracket;
@@ -354,6 +380,7 @@ let tests =
     test_case "bracket url escape" `Quick test_bracket_url_escape;
     test_case "bg colors" `Quick test_bg_colors;
     test_case "bg var color with opacity" `Quick test_bg_var_opacity;
+    test_case "value colours round-trip" `Quick test_value_colors_round_trip;
     test_case "bg arbitrary url quoting" `Quick test_bg_arbitrary_url;
     test_case "bracket image literal" `Quick test_bracket_image_literal;
     test_case "bracket length keywords" `Quick test_bracket_length_keywords;

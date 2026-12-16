@@ -9,3 +9,12 @@
  (applies_to reference-cli entry-imports scratch tailwind-entrypoint)
  (enabled_if
   (<> %{os_type} Win32)))
+
+; MSYS2 [ln -s] copies a directory, a Cygwin link leaves the cram sandbox
+; undeletable for a native dune, and [chmod 000] does not lock a directory
+; against an administrator, so these POSIX filesystem cases run off Windows.
+
+(cram
+ (applies_to scan-unix)
+ (enabled_if
+  (<> %{os_type} Win32)))
