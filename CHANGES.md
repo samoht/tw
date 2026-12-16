@@ -1,11 +1,7 @@
-## Unreleased
+## 1.3.1 (16/12/2026)
 
-### Utilities
-
-- `Tw.bg`, `Tw.ring_color`, `Tw.ring_offset_color`, the inset ring, the
-  gradient stops and the shadow colour given a `Tw.Color.Css` or `Tw.rgb`
-  colour print a class `Tw.of_string` reads back, as `Tw.text` and
-  `Tw.border_color` do: `bg-[var(--s1)]`, not `bg-Css(var(--s1))` (#1000).
+- Fix `Tw.bg`, `Tw.ring_color` and `Tw.ring_offset_color` to print class names for variables
+  that can be read back; ie. `bg-[var(--s1)]`, not `bg-Css(var(--s1))` (#1000).
 
 ## 1.3.0 (30/11/2026)
 
