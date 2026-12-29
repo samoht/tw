@@ -1,3 +1,7 @@
+## Unreleased
+
+- Add `Tw.aria_pressed` (#1002)
+
 ## 1.3.1 (16/12/2026)
 
 - Fix `Tw.bg`, `Tw.ring_color` and `Tw.ring_offset_color` to print class names for variables

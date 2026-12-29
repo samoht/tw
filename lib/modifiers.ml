@@ -533,6 +533,7 @@ let aria_checked styles = wrap Aria_checked styles
 let aria_expanded styles = wrap Aria_expanded styles
 let aria_selected styles = wrap Aria_selected styles
 let aria_disabled styles = wrap Aria_disabled styles
+let aria_pressed styles = wrap (Aria "pressed") styles
 let data_state value style = Utility.Modified (Data_state value, style)
 let data_variant value style = Utility.Modified (Data_variant value, style)
 
