@@ -835,7 +835,12 @@ let peer_selectors () =
 
 let aria_selectors () =
   check (aria_checked [ text green ]);
-  check (aria_disabled [ opacity 50 ])
+  check (aria_disabled [ opacity 50 ]);
+  check (aria_pressed [ bg ~shade:900 sky ]);
+  check (hover [ aria_pressed [ text white ] ]);
+  Alcotest.(check string)
+    "aria_pressed reads back as the class it prints" "aria-pressed:bg-sky-900"
+    (Tw.to_classes [ aria_pressed [ bg ~shade:900 sky ] ])
 
 let data_selectors () =
   check (data_active [ bg ~shade:100 blue ]);

@@ -4710,6 +4710,9 @@ val aria_selected : t list -> t
 val aria_disabled : t list -> t
 (** [aria_disabled styles] applies [styles] when aria-disabled=true. *)
 
+val aria_pressed : t list -> t
+(** [aria_pressed styles] applies [styles] when aria-pressed=true. *)
+
 (** {2 Data Attributes} *)
 
 val data_state : string -> t -> t
